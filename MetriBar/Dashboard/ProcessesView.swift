@@ -20,7 +20,7 @@ struct ProcessesView: View {
                 TableColumn("PID", value: \.pid) { Text(String($0.pid)) }
                     .width(min: 50, ideal: 60)
                     .alignment(.numeric)
-                TableColumn("Name", value: \.name)
+                TableColumn("Name", value: \.name).width(min: 120, ideal: 220)
                 TableColumn("User", value: \.user).width(min: 60, ideal: 90)
                 TableColumn("CPU", value: \.cpu) { Text(Format.percent($0.cpu)) }
                     .width(min: 50, ideal: 60)
@@ -31,10 +31,13 @@ struct ProcessesView: View {
                 TableColumn("Resident", value: \.resident) { Text(Format.bytes($0.resident)) }
                     .width(min: 70, ideal: 80)
                     .alignment(.numeric)
-                TableColumn("Threads", value: \.threads) { Text(String($0.threads)) }
-                    .width(min: 50, ideal: 60)
-                    .alignment(.numeric)
-                TableColumn("Status", value: \.status).width(min: 40, ideal: 50)
+                // An iPad in portrait has no room for these; the inspector shows them.
+                #if os(macOS)
+                    TableColumn("Threads", value: \.threads) { Text(String($0.threads)) }
+                        .width(min: 50, ideal: 60)
+                        .alignment(.numeric)
+                    TableColumn("Status", value: \.status).width(min: 40, ideal: 50)
+                #endif
             }
             .monospacedDigit()
             .contextMenu(forSelectionType: ProcessRow.ID.self) { ids in
@@ -55,12 +58,13 @@ struct ProcessesView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
+                    // View › Show Process Details (⌥⌘I) toggles it from the keyboard.
                     Button("Process Details", systemImage: "sidebar.trailing") { showsInspector.toggle() }
-                        .keyboardShortcut("i", modifiers: [.command, .option])
                         .help("Show or hide the details of the selected process")
                 }
             }
             .onChange(of: selection) { showsCommandLine = false }
+            .focusedSceneValue(\.processInspector, $showsInspector)
         }
     }
 

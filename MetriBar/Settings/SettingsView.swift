@@ -11,16 +11,37 @@
             NavigationSplitView {
                 SettingsSidebar()
                     .navigationSplitViewColumnWidth(220)
+                    // Like System Settings: the sidebar is the navigation and
+                    // cannot be hidden.
+                    .toolbar(removing: .sidebarToggle)
             } detail: {
-                switch model.settingsTab {
-                case .servers: ServerSettingsDetail()
-                case .display: DisplaySettingsView()
-                case .notifications: NotificationSettingsView()
-                case .thresholds: ThresholdSettingsView()
-                case .general: GeneralSettingsView()
-                }
+                pane
+                    // The window is named after the pane, as in System Settings.
+                    .navigationTitle(title)
             }
             .frame(width: 760, height: 520)
+        }
+
+        @ViewBuilder
+        private var pane: some View {
+            switch model.settingsTab {
+            case .servers: ServerSettingsDetail()
+            case .display: DisplaySettingsView()
+            case .notifications: NotificationSettingsView()
+            case .thresholds: ThresholdSettingsView()
+            case .general: GeneralSettingsView()
+            }
+        }
+
+        private var title: String {
+            switch model.settingsTab {
+            case .servers:
+                model.editingServerID.flatMap(model.server)?.displayName ?? String(localized: "Servers")
+            case .display: String(localized: "Display")
+            case .notifications: String(localized: "Notifications")
+            case .thresholds: String(localized: "Thresholds")
+            case .general: String(localized: "General")
+            }
         }
     }
 #endif

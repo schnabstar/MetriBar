@@ -7,8 +7,12 @@
     struct AppCommands: Commands {
         let model: AppModel
         @FocusedValue(\.dashboardMonitor) private var monitor
+        @FocusedValue(\.processInspector) private var processInspector
 
         var body: some Commands {
+            // Show Sidebar (⌃⌘S) in the View menu, with the system's name
+            // and shortcut.
+            SidebarCommands()
             CommandGroup(replacing: .appInfo) {
                 Button("About MetriBar", action: AboutPanel.show)
                 Button("Check for Updates…") { Task { await UpdateAlert.check(using: model.updates) } }
@@ -24,6 +28,11 @@
                         .keyboardShortcut("r")
                 }
                 .disabled(monitor == nil)
+                Button(processInspector?.wrappedValue == true ? "Hide Process Details" : "Show Process Details") {
+                    processInspector?.wrappedValue.toggle()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                .disabled(processInspector == nil)
                 Divider()
             }
             CommandGroup(replacing: .help) {
