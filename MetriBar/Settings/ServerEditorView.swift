@@ -70,6 +70,33 @@ struct ServerEditorView: View {
 
     var body: some View {
         Group {
+            #if os(iOS)
+                // Always in a sheet: close on the leading edge, confirm on
+                // the trailing one, as in Calendar and Reminders.
+                form.toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .close) { onFinish?() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(role: .confirm, action: save)
+                            .disabled(!isValid || (mode != .add && draft == original))
+                    }
+                }
+            #else
+                macBody
+            #endif
+        }
+        .onAppear(perform: load)
+        .alert("Could Not Save", isPresented: showsSaveError, presenting: saveError) { _ in
+            Button("OK") {}
+        } message: { message in
+            Text(message)
+        }
+    }
+
+    @ViewBuilder
+    private var macBody: some View {
+        Group {
             if mode == .add {
                 // In a sheet, macOS places these at the bottom trailing edge
                 // in the standard order, with Return and Escape.
@@ -96,12 +123,6 @@ struct ServerEditorView: View {
                 }
             }
         }
-        .onAppear(perform: load)
-        .alert("Could Not Save", isPresented: showsSaveError, presenting: saveError) { _ in
-            Button("OK") {}
-        } message: { message in
-            Text(message)
-        }
     }
 
     private var form: some View {
@@ -127,12 +148,18 @@ struct ServerEditorView: View {
             TextField("URL", text: $draft.urlText, prompt: Text(verbatim: "http://raspberrypi.local:61208"))
                 .textContentType(.URL)
                 .autocorrectionDisabled()
+                #if os(iOS)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                #endif
+                .fieldLabel("URL")
             if let message = urlMessage {
                 Text(message)
                     .font(.caption)
                     .foregroundStyle(.red)
             }
             TextField("Name", text: $draft.name, prompt: Text("Host name"))
+                .fieldLabel("Name")
             if case .edit = mode {
                 Toggle("Monitor this server", isOn: $draft.isEnabled)
             }
@@ -151,12 +178,17 @@ struct ServerEditorView: View {
                 TextField("User name", text: $draft.username)
                     .textContentType(.username)
                     .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                    #endif
+                    .fieldLabel("User name")
                 SecureField(
                     "Password", text: $draft.password,
                     prompt: Text(hasStoredPassword && !draft.passwordEdited ? "Saved in Keychain" : "Required")
                 )
                 .textContentType(.password)
                 .onChange(of: draft.password) { draft.passwordEdited = true }
+                .fieldLabel("Password")
             }
             if case .success(let url) = draft.url {
                 encryptionNote(TransportSecurity(url: url))
@@ -229,8 +261,9 @@ struct ServerEditorView: View {
             if mode == .add {
                 model.editingServerID = config.id
                 model.selectedServerID = config.id
-                onFinish?()
             }
+            // Closes the sheet; the Mac's settings pane has no `onFinish`.
+            onFinish?()
         } catch let error as CredentialStoreError {
             saveError = message(for: error)
         } catch {
@@ -248,5 +281,21 @@ struct ServerEditorView: View {
         case .invalidData:
             String(localized: "The saved password could not be read.")
         }
+    }
+}
+
+extension View {
+    /// Text fields in iOS forms show no title of their own; this puts it in
+    /// front and the text at the trailing edge, as in Settings. The Mac's
+    /// grouped forms show the title already.
+    @ViewBuilder
+    func fieldLabel(_ title: LocalizedStringKey) -> some View {
+        #if os(iOS)
+            LabeledContent(title) {
+                multilineTextAlignment(.trailing)
+            }
+        #else
+            self
+        #endif
     }
 }

@@ -29,7 +29,7 @@ struct NotificationSettingsView: View {
                         #if os(macOS)
                             Button("Open System Settings…") { openURL(Self.settingsURL) }
                         #elseif os(iOS)
-                            Button("Open Settings…") { openURL(Self.settingsURL) }
+                            Button("Open Settings") { openURL(Self.settingsURL) }
                         #endif
                     } label: {
                         #if os(macOS)

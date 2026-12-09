@@ -22,6 +22,19 @@ struct RuleEditorView: View {
     private var kind: RuleMetric.Kind { draft.metric.kind }
 
     var body: some View {
+        #if os(iOS)
+            // A sheet shows toolbar buttons only inside a navigation stack.
+            NavigationStack {
+                form
+                    .navigationTitle(isNew ? "New Rule" : "Edit Rule")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        #else
+            form
+        #endif
+    }
+
+    private var form: some View {
         Form {
             Section {
                 Picker("Value", selection: kindBinding) {
@@ -32,6 +45,10 @@ struct RuleEditorView: View {
                 if kind.supportsItem {
                     TextField(kind == .disk ? "Mount point" : "Sensor", text: itemBinding, prompt: Text("All"))
                         .autocorrectionDisabled()
+                        #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                        #endif
+                        .fieldLabel(kind == .disk ? "Mount point" : "Sensor")
                 }
                 Picker("Fires when", selection: $draft.comparison) {
                     ForEach(ThresholdRule.Comparison.allCases, id: \.self) { comparison in
@@ -43,6 +60,9 @@ struct RuleEditorView: View {
                     HStack(spacing: 6) {
                         TextField("Limit", value: limitBinding, format: .number)
                             .labelsHidden()
+                            #if os(iOS)
+                                .keyboardType(.decimalPad)
+                            #endif
                             .multilineTextAlignment(.trailing)
                             .frame(width: 90)
                         Text(RuleText.unitSymbol(kind.unit))
@@ -56,7 +76,10 @@ struct RuleEditorView: View {
                     }
                 }
             } header: {
-                Text(isNew ? "New Rule" : "Rule")
+                // The navigation bar carries the title on iPhone and iPad.
+                #if os(macOS)
+                    Text(isNew ? "New Rule" : "Rule")
+                #endif
             } footer: {
                 if let message = limitMessage {
                     Text(message).foregroundStyle(.red)
@@ -83,11 +106,20 @@ struct RuleEditorView: View {
         .formStyle(.grouped)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { onFinish(nil) }
+                #if os(iOS)
+                    Button(role: .close) { onFinish(nil) }
+                #else
+                    Button("Cancel") { onFinish(nil) }
+                #endif
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(isNew ? "Add Rule" : "Save") { onFinish(draft) }
-                    .disabled(limitMessage != nil)
+                #if os(iOS)
+                    Button(role: .confirm) { onFinish(draft) }
+                        .disabled(limitMessage != nil)
+                #else
+                    Button(isNew ? "Add Rule" : "Save") { onFinish(draft) }
+                        .disabled(limitMessage != nil)
+                #endif
             }
         }
     }
