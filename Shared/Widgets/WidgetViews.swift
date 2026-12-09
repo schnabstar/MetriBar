@@ -94,7 +94,10 @@ private struct Header: View {
 
     var body: some View {
         HStack(spacing: 5) {
+            // In the tinted and clear styles, the accented parts take the
+            // tint and the rest turns white.
             Image(systemName: server.health.symbolName).foregroundStyle(server.health.color)
+                .widgetAccentable()
             Text(server.name).font(.headline).lineLimit(1)
             Spacer(minLength: 0)
         }
@@ -118,6 +121,7 @@ private struct Ring: View {
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .tint(level(value))
+            .widgetAccentable()
             Text(title).font(.caption2).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -281,6 +285,7 @@ struct ServerListView: View {
                 Image(systemName: server.health.symbolName)
                     .foregroundStyle(server.health.color)
                     .frame(width: 18)
+                    .widgetAccentable()
                 Text(server.name).font(.subheadline.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 4)
                 Group {
