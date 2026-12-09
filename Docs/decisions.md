@@ -2,6 +2,14 @@
 
 A running log of technical decisions and of what we learned from real Glances 5 servers. Newest entries first.
 
+## 2026-12-09 – Dashboard closed again after a widget click
+
+A click on a widget opened the dashboard for a moment and closed it again. `openDashboard` ran its action through `dismissingMenuBarWindow`, which remembered the key window as "the menu bar window" and closed it afterwards. For a request from outside, from a widget, the control or a notification, the key window was the dashboard itself: SwiftUI brings up the window scene for the `metribar:` event, or the dashboard was already open.
+
+- Requests from outside go through `showDashboard`, which opens and activates and closes nothing.
+- `dismissingMenuBarWindow` closes only the menu bar window, which `PopoverView` records with a small `NSViewRepresentable` (`MenuBarWindow.current`), and only while it is visible.
+- Checked with the Debug build: `open -a <app> metribar://server/<id>` with the dashboard closed, open behind another app and in front; "Open Dashboard" in the menu bar window with the dashboard closed and open (the menu bar window closes, the dashboard stays).
+
 ## 2026-12-09 – Second Liquid Glass and HIG pass
 
 The first pass (2026-10-26) covered the Mac app. Since then the iPhone and iPad app, notifications, rules and widgets were added; this pass audits all of them against the iOS 26 and macOS 26 Human Interface Guidelines. The guiding rule stays: Liquid Glass comes from system components in the navigation and control layer, content gets plain fills.

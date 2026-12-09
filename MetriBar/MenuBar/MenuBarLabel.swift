@@ -14,8 +14,9 @@ struct MenuBarLabel: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(segments))
-        // A click on a notification asks for the dashboard from outside the views.
-        .onChange(of: model.dashboardRequest) { openDashboard(using: openWindow) }
+        // A widget, the control or a notification asks for the dashboard from
+        // outside the views; the menu bar window has nothing to do with it.
+        .onChange(of: model.dashboardRequest) { showDashboard(using: openWindow) }
     }
 
     /// The values to show next to the icon: none while the server cannot be

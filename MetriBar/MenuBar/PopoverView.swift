@@ -31,6 +31,7 @@ struct PopoverView: View {
             footer
         }
         .frame(width: 360)
+        .background(MenuBarWindowReader())
     }
 
     /// Menu-like rows, as at the bottom of Control Center modules.
@@ -144,17 +145,52 @@ struct ServerHeader: View {
 
 /// Runs an action chosen in the menu bar window and closes that window, which
 /// would otherwise stay in front of whatever the action opens.
+///
+/// Only the menu bar window is closed, never the key window: when a widget
+/// or a notification asks for the dashboard, the key window can be the
+/// dashboard itself, which then opened and closed at once.
 @MainActor
 func dismissingMenuBarWindow(_ action: () -> Void) {
-    let popover = NSApplication.shared.keyWindow
+    let menuBarWindow = MenuBarWindow.current.flatMap { $0.isVisible ? $0 : nil }
     action()
-    popover?.close()
+    menuBarWindow?.close()
 }
 
+/// Opens the dashboard from the menu bar window and closes that window.
 @MainActor
 func openDashboard(using openWindow: OpenWindowAction) {
     dismissingMenuBarWindow {
-        openWindow(id: SceneID.dashboard)
-        NSApplication.shared.activate()
+        showDashboard(using: openWindow)
+    }
+}
+
+/// Brings up the dashboard for a request from outside the menu bar window,
+/// such as a widget, the control or a notification. Closes nothing.
+@MainActor
+func showDashboard(using openWindow: OpenWindowAction) {
+    openWindow(id: SceneID.dashboard)
+    NSApplication.shared.activate()
+}
+
+/// The window of the menu bar extra, so that actions chosen in it close
+/// exactly this window.
+@MainActor
+enum MenuBarWindow {
+    static weak var current: NSWindow?
+}
+
+/// Records the window the menu bar window's content lives in.
+private struct MenuBarWindowReader: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        ReaderView()
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class ReaderView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { MenuBarWindow.current = window }
+        }
     }
 }
