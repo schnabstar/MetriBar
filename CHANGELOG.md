@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-09
+
+Requires macOS 26 or later and a server running Glances 5.
+
 ### Fixed
 
 - Clicking a widget, the control or a notification opens the dashboard and keeps it open; it closed again right away.
