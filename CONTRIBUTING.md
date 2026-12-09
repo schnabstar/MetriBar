@@ -72,8 +72,8 @@ The script replaces host names, container names and images, IP addresses, user n
 The project uses Apple's `swift-format` from the Xcode toolchain:
 
 ```sh
-xcrun swift-format format --in-place --recursive MetriBar MetriBarWidgets Shared Packages
-xcrun swift-format lint --strict --recursive MetriBar MetriBarWidgets Shared Packages
+xcrun swift-format format --in-place --recursive MetriBar MetriBariOS MetriBarWidgets Shared Packages
+xcrun swift-format lint --strict --recursive MetriBar MetriBariOS MetriBarWidgets Shared Packages
 ```
 
 CI fails on lint errors.
