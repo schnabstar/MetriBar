@@ -63,57 +63,57 @@
       "cpu_number": 0,
       "guest": 0.0,
       "guest_nice": 0.0,
-      "idle": 89.5,
+      "idle": 91.8,
       "iowait": 0.2,
       "irq": 0.0,
-      "nice": 0.0,
-      "softirq": 0.2,
+      "nice": 0.2,
+      "softirq": 0.4,
       "steal": 0.0,
       "system": 2.2,
-      "total": 10.5,
-      "user": 7.9
+      "total": 8.2,
+      "user": 5.2
     },
     {
       "cpu_number": 1,
       "guest": 0.0,
       "guest_nice": 0.0,
-      "idle": 85.7,
+      "idle": 86.1,
       "iowait": 0.2,
       "irq": 0.0,
       "nice": 0.0,
       "softirq": 0.0,
       "steal": 0.0,
-      "system": 3.7,
-      "total": 14.3,
-      "user": 10.4
+      "system": 3.1,
+      "total": 13.9,
+      "user": 10.7
     },
     {
       "cpu_number": 2,
       "guest": 0.0,
       "guest_nice": 0.0,
-      "idle": 90.6,
-      "iowait": 0.8,
+      "idle": 90.5,
+      "iowait": 0.2,
       "irq": 0.0,
       "nice": 0.0,
       "softirq": 0.2,
       "steal": 0.0,
-      "system": 2.6,
-      "total": 9.4,
-      "user": 5.8
+      "system": 2.8,
+      "total": 9.5,
+      "user": 6.2
     },
     {
       "cpu_number": 3,
       "guest": 0.0,
       "guest_nice": 0.0,
-      "idle": 84.2,
-      "iowait": 0.4,
+      "idle": 90.7,
+      "iowait": 0.0,
       "irq": 0.0,
       "nice": 0.0,
-      "softirq": 0.2,
+      "softirq": 0.0,
       "steal": 0.0,
-      "system": 2.2,
-      "total": 15.8,
-      "user": 13.0
+      "system": 3.5,
+      "total": 9.3,
+      "user": 5.9
     }
   ],
   "max_cpu_display": 4,
@@ -144,5 +144,5 @@
       "warning": 70.0
     }
   },
-  "time_since_update": 5.0094123859889805
+  "time_since_update": 5.001719610998407
 }

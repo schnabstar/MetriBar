@@ -55,6 +55,9 @@ struct CompactAlertsView: View {
                             Text("Ended: \(Format.time(end))")
                                 .foregroundStyle(.secondary)
                         }
+                        if let peak = incident.higherPeak {
+                            Text("Peak: \(AlertText.level(peak))")
+                        }
                     }
                     .font(.caption2)
                     .foregroundStyle(.secondary)

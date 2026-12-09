@@ -49,7 +49,7 @@ MetriBar cannot protect a Glances server that is exposed carelessly. Glances 5 s
 - **Turn off the API documentation** (`[outputs] api_doc=false`) on servers reachable by others; it describes every route.
 - **Use a firewall** to limit who can reach port 61208.
 - **Understand the Docker socket risk:** mounting `/var/run/docker.sock` into the Glances container, even read-only, gives that container control over the Docker daemon.
-- **Keep Glances up to date.** Glances 5 is in beta; security fixes land frequently.
+- **Keep Glances up to date.** Security fixes for Glances 5 come with its updates: pull the Docker image again or run `pipx upgrade glances` regularly.
 
 ## Reporting vulnerabilities
 

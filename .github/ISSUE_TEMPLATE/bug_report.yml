@@ -41,7 +41,7 @@ body:
     attributes:
       label: Glances version
       description: Shown in the popover status line, or `curl http://SERVER:61208/status`
-      placeholder: 5.0.0b1
+      placeholder: 5.0.0
     validations:
       required: true
   - type: textarea

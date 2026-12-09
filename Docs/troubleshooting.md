@@ -28,8 +28,8 @@ Nothing answers on the port.
 ## Not a Glances server / Glances 4 detected
 
 - `curl http://SERVER:61208/status` must answer with `"version": "5"`.
-- "Glances 4 detected": MetriBar requires Glances 5. The stable Glances releases and the Docker tags `latest`/`latest-full` are still Glances 4; see [glances-setup.md](glances-setup.md) for the Glances 5 builds.
-- Behind a reverse proxy with a path prefix, enter the full base URL, for example `https://proxy.example.com/glances`.
+- "Glances 4 detected": MetriBar requires Glances 5. Glances 4.5.x and Docker images from before December 2026 are Glances 4; install Glances 5.0 or later (`pip install glances`, Docker tag `latest`), see [glances-setup.md](glances-setup.md).
+- Behind a reverse proxy with a path prefix, enter the full base URL, for example `https://proxy.example.com/glances`. If the proxy forwards the prefix unchanged, Glances needs `url_prefix=/glances` in `[outputs]`.
 
 ## Login failed
 
@@ -51,7 +51,7 @@ Glances answers `400 Bad Request` when the host name in the URL is not allowed:
 
 ## Containers, file systems or network interfaces are missing
 
-- "The containers plugin is not active": Glances runs without container support. Install it with the `containers` extra or use the `-full` Docker image.
+- "The containers plugin is not active": Glances runs without container support. Install it with the `containers` extra; the Docker images `latest` and `latest-full` include it.
 - "No containers found": Glances has no access to the Docker or Podman socket. Mount the socket into the Glances container (see the security note in [glances-setup.md](glances-setup.md)).
 - Only the container's own file systems or network interfaces appear: run the Glances container with `network_mode: host`, `pid: host` and `/:/rootfs:ro`.
 
@@ -70,3 +70,8 @@ For more detail, MetriBar writes state changes to the system log:
 ```
 
 (In zsh, `log` alone is a shell builtin; use the full path.)
+
+## Sections without data
+
+- History: "No History" means that Glances keeps no history on this server (`[global] history_size=0` or `--disable-history`). Set `history_size` above 0 and restart Glances. The load chart has no 5-minute line, because Glances 5.0 keeps no history of that value.
+- Processes: "Processes Plugin Not Active" means that the process plugins are turned off in `glances.conf` (`[processlist] disable=True`).

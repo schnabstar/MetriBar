@@ -1,6 +1,6 @@
 /// Decodes a field leniently: a missing key, `null` or a value of an
 /// unexpected type become `nil` instead of failing the whole payload.
-/// Glances 5 is still in beta, so field types may change between builds.
+/// Fields differ between platforms, plugins and Glances versions.
 @propertyWrapper
 public struct Lenient<Value: Decodable & Sendable>: Decodable, Sendable {
     public var wrappedValue: Value?
@@ -25,8 +25,8 @@ extension KeyedDecodingContainer {
 }
 
 /// A value Glances sends either as a single string or as a list of strings,
-/// for example a container's `image`, which the documentation describes as
-/// a string but Glances 5.0.0b1 sends as a list of tags.
+/// for example a container's `image`, which Docker and Podman send as a list
+/// of tags and LXD as a string.
 public struct StringList: Decodable, Sendable, Equatable {
     public var values: [String]
 

@@ -10,7 +10,7 @@ No agent to install, no cloud, no account, no telemetry. An optional update chec
 
 ![MetriBar dashboard showing CPU, memory, swap and load, trends, network, sensors and storage of a demo server](Docs/images/dashboard-overview.png)
 
-> **Status:** MetriBar uses the Glances 5 REST API (`/api/5`), which is currently in beta. Glances 4 is not supported. Expect changes until Glances 5.0 and MetriBar 1.0 are released.
+> **Status:** MetriBar uses the REST API of Glances 5 (`/api/5`) and is tested against the released Glances 5.0. Glances 4 is not supported. MetriBar itself is still before version 1.0, so details may change.
 
 ## Features
 
@@ -18,13 +18,13 @@ No agent to install, no cloud, no account, no telemetry. An optional update chec
 - **Popover:** CPU, memory, load, uptime and containers of the selected server, with a server switcher. When a server cannot be read, MetriBar explains why and offers the fix.
 - **Dashboard window** with the sections of every server in the sidebar (⌘1–⌘8):
   - Overview with usage rings, trend, network, sensors (temperatures, fans), storage, containers, system information and active alerts
-  - History charts from the history Glances keeps
+  - History charts (CPU, memory, load, network) from the history Glances keeps
   - File systems and disk I/O
   - Network interfaces
   - Sensors and GPU
   - Processes with search, sorting and an inspector; command lines only on request
   - Containers with CPU and memory limits, network, I/O, uptime and ports
-  - Glances alerts and incidents
+  - Glances alerts and incidents, with the current and the highest level of each incident
 - **iPhone and iPad app** (iOS 26): iPhone tabs with compact process, storage, container and alert views; iPad split view with sortable tables, keyboard shortcuts and trailing inspectors.
 - **Your own thresholds:** rules such as "CPU above 90 % for 5 minutes" or "a disk above 85 %" for one server or all, for CPU, memory, swap, load, disks, temperatures and network throughput, with a hold time and a hysteresis. A rule that fires changes the status icon like a warning from Glances and is reported by notifications. Rules only change what MetriBar shows; nothing changes on your servers.
 - **Notifications** (off by default): a macOS or iOS notification when a value reaches warning or critical, a container becomes unhealthy, or a server cannot be reached, with a hold time against short spikes, quiet hours and a switch per server. They are created on your device; nothing is sent anywhere.
@@ -42,7 +42,7 @@ The screenshots show the built-in demo data, not a real server.
 
 - macOS 26 or later, on Apple silicon or Intel (the app is universal)
 - iOS 26 or later for the iPhone and iPad app
-- A server running **Glances 5** as a web server (`glances -s`). See [Setting up Glances 5](Docs/glances-setup.md).
+- A server running **Glances 5.0 or later** as a web server (`glances -s`), installed with `pip install glances` or the Docker image `nicolargo/glances:latest`. See [Setting up Glances 5](Docs/glances-setup.md).
 
 ## Installation
 
@@ -63,7 +63,7 @@ You can also [build MetriBar from source](#building-from-source).
 
 ## Documentation
 
-- [Setting up Glances 5](Docs/glances-setup.md): Docker and pipx, password, HTTPS, allowed host names
+- [Setting up Glances 5](Docs/glances-setup.md): Docker and pipx, password, HTTPS, allowed host names, history
 - [Security](Docs/security.md): what MetriBar protects and what the server operator should do
 - [Troubleshooting](Docs/troubleshooting.md): connection problems and their fixes
 - [Decisions](Docs/decisions.md): technical decisions and findings during development
@@ -79,6 +79,8 @@ xcodegen generate                  # project.yml is the source of truth
 swift test --package-path Packages/MetriBarKit   # core library tests
 open MetriBar.xcodeproj
 ```
+
+The live tests run against a real Glances server when you point them at one, for example `METRIBAR_LIVE_URL=http://127.0.0.1:61208 swift test --package-path Packages/MetriBarKit --filter LiveServerTests` (optionally with `METRIBAR_LIVE_USER` and `METRIBAR_LIVE_PASSWORD`). A nightly workflow runs them against the latest Glances 5 release and against its `develop` branch.
 
 Build the macOS app with the **MetriBar** scheme or the iPhone/iPad app with **MetriBar-iOS**. The iOS scheme also builds and embeds its WidgetKit extension. Both app targets need a valid signing identity and the App Group configured in `Config/Shared.xcconfig` for widgets and shared credentials to work. On iOS the App Group is `group.<bundle id>` (`METRIBAR_IOS_APP_GROUP`); automatic signing registers it with your developer account on the first build.
 

@@ -4,11 +4,16 @@ public struct ServerStatus: Decodable, Sendable, Equatable {
     /// API version, `"5"` for Glances 5.
     @Lenient public var version: String?
     @Lenient public var glancesVersion: String?
+    /// Whether the server keeps a history (Glances 5.0.0 and later). `false`
+    /// when `[global] history_size` is 0 or Glances runs with
+    /// `--disable-history`; `nil` from servers that do not say.
+    @Lenient public var history: Bool?
 
     enum CodingKeys: String, CodingKey {
         case status
         case version
         case glancesVersion = "glances_version"
+        case history
     }
 }
 

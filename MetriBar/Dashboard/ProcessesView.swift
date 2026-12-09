@@ -11,7 +11,9 @@ struct ProcessesView: View {
     @SceneStorage("showsProcessInspector") private var showsInspector = false
 
     var body: some View {
-        if monitor.snapshot.processes == nil {
+        if monitor.snapshot.lacksPlugin("processlist") {
+            NoProcessesView()
+        } else if monitor.snapshot.processes == nil {
             FeedPlaceholder(monitor: monitor, feed: .processes)
         } else {
             Table(rows, selection: $selection, sortOrder: $sortOrder) {
@@ -153,5 +155,15 @@ nonisolated struct ProcessRow: Identifiable, Sendable {
         resident = process.memoryInfo?.rss ?? 0
         threads = process.numThreads ?? 0
         status = process.status ?? ""
+    }
+}
+
+/// Shown for a server whose process plugins are turned off, for example with
+/// `[processlist] disable=True`.
+struct NoProcessesView: View {
+    var body: some View {
+        ContentUnavailableView(
+            "Processes Plugin Not Active", systemImage: "list.bullet.rectangle",
+            description: Text("Glances on this server does not publish process data."))
     }
 }

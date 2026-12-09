@@ -4,7 +4,7 @@ import Foundation
 public struct ContainerInfo: Decodable, Sendable, Equatable {
     @Lenient public var id: String?
     @Lenient public var name: String?
-    /// Image tags. Glances 5.0.0b1 sends a list, the documentation a string.
+    /// Image tags. Docker and Podman send a list, LXD a string.
     @Lenient public var image: StringList?
     /// Engine status such as `running` or `exited`. For containers with a
     /// health check Glances reports the health instead, such as `healthy`.

@@ -262,6 +262,71 @@ struct ServerMonitorTests {
         #expect(server.count("/api/5/network/history") == 0)
     }
 
+    @Test func worksWithoutTheProcessPlugins() async {
+        // A server with `[processlist] disable=True` publishes neither plugin;
+        // the overview must not fail because of the process count.
+        server.override(
+            "/api/5/pluginslist",
+            with: .json(#"["cpu", "mem", "load", "uptime", "system", "quicklook", "memswap"]"#))
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+
+        let view = Task { await monitor.keepActive([.overview, .processes]) }
+        defer { view.cancel() }
+        await waitUntil { monitor.snapshot.quickLook != nil }
+        await waitUntil { monitor.snapshot.updated[.processes] != nil }
+        #expect(monitor.snapshot.swap != nil)
+        #expect(monitor.snapshot.processCount == nil)
+        #expect(monitor.snapshot.processes == nil)
+        #expect(monitor.snapshot.lacksPlugin("processlist"))
+        #expect(monitor.feedErrors.isEmpty)
+        #expect(server.count("/api/5/processcount") == 0)
+        #expect(server.count("/api/5/processlist/top/50") == 0)
+    }
+
+    @Test func skipsTheHistoryOfAServerThatKeepsNone() async {
+        server.override(
+            "/status", with: .json(#"{"status": "ok", "version": "5", "glances_version": "5.0.0", "history": false}"#))
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+
+        let view = Task { await monitor.keepActive([.history, .storage]) }
+        defer { view.cancel() }
+        await waitUntil { monitor.snapshot.fileSystems != nil }
+        #expect(!monitor.snapshot.keepsHistory)
+        #expect(monitor.snapshot.history == HistorySet())
+        #expect(monitor.feedErrors[.history] == nil)
+        #expect(server.count("/api/5/cpu/history") == 0)
+        #expect(server.count("/api/5/load/history") == 0)
+    }
+
+    @Test func dropsTheHistoryWhenTheServerStopsKeepingIt() async {
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+        let view = Task { await monitor.keepActive([.history]) }
+        defer { view.cancel() }
+        await waitUntil { monitor.snapshot.history.cpu != nil }
+
+        // Glances restarted with `--disable-history`; a new client for the same
+        // server (as after a reconnect) repeats the handshake.
+        server.override(
+            "/status", with: .json(#"{"status": "ok", "version": "5", "glances_version": "5.0.0", "history": false}"#))
+        monitor.update(config: monitor.config, client: server.client())
+        await waitUntil { server.count("/status") == 2 }
+        await waitUntil { monitor.snapshot.history == HistorySet() }
+        #expect(monitor.snapshot.updated[.history] == nil)
+        let requests = server.count("/api/5/cpu/history")
+        await nextSleep()
+        await tick()
+        #expect(server.count("/api/5/cpu/history") == requests)
+    }
+
     // MARK: - Lifecycle
 
     @Test func pauseStopsRequestsAndResumePollsImmediately() async {

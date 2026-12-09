@@ -180,7 +180,7 @@ struct DiagnosticReportTests {
         #expect(!hidden.contains("nas.example.com"))
         #expect(hidden.contains("https://<host>/glances"))
         #expect(hidden.contains("Authentication: yes"))
-        #expect(hidden.contains("Glances: 5.0.0b1"))
+        #expect(hidden.contains("Glances: 5.0.0"))
         #expect(hidden.contains("badRequest"))
 
         let shown = DiagnosticReport.make(for: monitor, includeHost: true, appVersion: "0.1.0 (1)")

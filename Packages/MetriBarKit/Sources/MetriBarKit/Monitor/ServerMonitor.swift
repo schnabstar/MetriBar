@@ -300,6 +300,8 @@ public final class ServerMonitor: Identifiable {
         return Feed.allCases.filter { feed in
             guard active.contains(feed) else { return false }
             guard feed == .history else { return true }
+            // A server without history would answer every request with 404.
+            guard snapshot.keepsHistory else { return false }
             return historyAge.map { $0 >= settings.historyInterval } ?? true
         }
     }
@@ -339,6 +341,12 @@ public final class ServerMonitor: Identifiable {
             snapshot.status = status
             snapshot.plugins = Set(plugins)
             snapshot.system = system.value
+            if !snapshot.keepsHistory {
+                // The server stopped keeping a history: drop what it sent before.
+                snapshot.history = HistorySet()
+                snapshot.updated[.history] = nil
+                feedErrors[.history] = nil
+            }
             needsHandshake = false
             return true
         } catch {
@@ -459,12 +467,12 @@ public final class ServerMonitor: Identifiable {
             return { $0.containers = containers }
         case .overview:
             async let quickLook = client.get(.quickLook)
-            async let processCount = client.get(.processCount)
+            async let processCount = get(.processCount, if: "processcount")
             async let swap = client.get(.swap)
             let values = try await (quickLook, processCount, swap)
             return {
                 $0.quickLook = values.0
-                $0.processCount = values.1.value
+                $0.processCount = values.1?.value
                 $0.swap = values.2
             }
         case .storage:
@@ -489,11 +497,11 @@ public final class ServerMonitor: Identifiable {
                 $0.gpus = values.1
             }
         case .processes:
-            async let processCount = client.get(.processCount)
-            async let processes = client.get(.topProcesses(settings.topProcessCount))
+            async let processCount = get(.processCount, if: "processcount")
+            async let processes = get(.topProcesses(settings.topProcessCount), if: "processlist")
             let values = try await (processCount, processes)
             return {
-                $0.processCount = values.0.value
+                $0.processCount = values.0?.value
                 $0.processes = values.1
             }
         case .alerts:

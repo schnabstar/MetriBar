@@ -36,11 +36,11 @@ struct MetricReaderTests {
         let snapshot = try snapshot()
         let all = MetricReader.read(RuleMetric(.disk), from: snapshot)
         #expect(all.count == snapshot.fileSystems?.items.count)
-        #expect(all.first { $0.item == "/mnt/volume-01" }?.value == 20.4)
-        #expect(all.first { $0.item == "/mnt/volume-02" }?.value == 5.7)
+        #expect(all.first { $0.item == "/mnt/volume-01" }?.value == 17.9)
+        #expect(all.first { $0.item == "/mnt/volume-02" }?.value == 7.4)
 
         let one = MetricReader.read(RuleMetric(.disk, item: "/mnt/volume-02"), from: snapshot)
-        #expect(one == [MetricValue(item: "/mnt/volume-02", value: 5.7)])
+        #expect(one == [MetricValue(item: "/mnt/volume-02", value: 7.4)])
         #expect(MetricReader.read(RuleMetric(.disk, item: "/nowhere"), from: snapshot).isEmpty)
     }
 
@@ -50,7 +50,7 @@ struct MetricReaderTests {
         let labels = all.compactMap(\.item)
         #expect(labels.contains("Composite"))
         #expect(!labels.contains("pwmfan 0"))
-        #expect(all.first { $0.item == "Composite" }?.value == 36)
+        #expect(all.first { $0.item == "Composite" }?.value == 35)
         #expect(MetricReader.read(RuleMetric(.temperature, item: "Composite"), from: snapshot).count == 1)
     }
 

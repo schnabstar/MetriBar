@@ -6,13 +6,27 @@ struct HistoryView: View {
     let monitor: ServerMonitor
 
     var body: some View {
-        if monitor.snapshot.history.cpu == nil {
+        if !monitor.snapshot.keepsHistory {
+            NoHistoryView()
+        } else if monitor.snapshot.history.cpu == nil {
             FeedPlaceholder(monitor: monitor, feed: .history)
         } else {
             ScrollView {
                 HistoryContent(monitor: monitor)
             }
         }
+    }
+}
+
+/// Shown for a server that keeps no history (`[global] history_size=0` or
+/// `--disable-history`), which Glances 5.0.0 reports in `/status`.
+struct NoHistoryView: View {
+    var body: some View {
+        ContentUnavailableView(
+            "No History", systemImage: "chart.xyaxis.line",
+            description: Text(
+                "Glances keeps no history on this server. Set history_size in the [global] section of glances.conf to a value above 0, and do not start Glances with --disable-history."
+            ))
     }
 }
 
@@ -24,6 +38,14 @@ struct HistoryContent: View {
     private var history: HistorySet { monitor.snapshot.history }
 
     var body: some View {
+        if monitor.snapshot.keepsHistory {
+            charts
+        } else {
+            NoHistoryView()
+        }
+    }
+
+    private var charts: some View {
         VStack(spacing: 16) {
             DashboardCard(title: String(localized: "CPU"), systemImage: "cpu") {
                 HistoryChart(
@@ -42,8 +64,8 @@ struct HistoryContent: View {
                 HistoryChart(
                     title: String(localized: "Load"), unit: .number,
                     series: [
+                        // Glances 5.0.0 keeps no history of the 5 minute load.
                         (String(localized: "1 min"), history.load?.points("min1") ?? []),
-                        (String(localized: "5 min"), history.load?.points("min5") ?? []),
                         (String(localized: "15 min"), history.load?.points("min15") ?? []),
                     ])
             }

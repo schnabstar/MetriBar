@@ -87,7 +87,7 @@ struct OverviewContent: View {
 
     private var trendCard: some View {
         let history = snapshot.history
-        let total = Self.sum(history.cpu, fields: ["user", "system"])
+        let total = history.cpuTotal
         let memory = history.memory?.points("percent") ?? []
         return DashboardCard(
             title: String(localized: "Trend"), systemImage: "chart.xyaxis.line",
@@ -278,7 +278,9 @@ struct OverviewContent: View {
 
     private func placeholder(feed: Feed) -> some View {
         Group {
-            if let error = monitor.feedErrors[feed] {
+            if feed == .history, !snapshot.keepsHistory {
+                Text("Glances keeps no history on this server.").foregroundStyle(.secondary)
+            } else if let error = monitor.feedErrors[feed] {
                 Text(ConnectionProblem(error).title).foregroundStyle(.secondary)
             } else {
                 ProgressView().controlSize(.small)
@@ -314,18 +316,6 @@ struct OverviewContent: View {
                 let key = "\(fileSystem.deviceName ?? fileSystem.mntPoint ?? "")|\(fileSystem.size ?? 0)"
                 return seen.insert(key).inserted
             }
-    }
-
-    /// Sum of several series of the same history, point by point.
-    static func sum(_ history: History?, fields: [String]) -> [History.Point] {
-        guard let history else { return [] }
-        let columns = fields.compactMap { history.series[$0] }
-        guard !columns.isEmpty else { return [] }
-        return history.timestamps.enumerated().compactMap { index, timestamp in
-            let values = columns.compactMap { index < $0.count ? $0[index] : nil }
-            guard values.count == columns.count else { return nil }
-            return History.Point(date: Date(timeIntervalSince1970: timestamp), value: values.reduce(0, +))
-        }
     }
 }
 

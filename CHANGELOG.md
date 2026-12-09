@@ -6,7 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Tested against the released Glances 5.0.0.
+
+### Changed
+
+- The overview's CPU trend shows the total CPU usage Glances keeps, the same value as the menu bar, instead of user plus system.
+- The load history chart shows 1 and 15 minutes: Glances 5.0 keeps no history of the 5-minute load.
+- Alerts show the highest level of an incident next to its current one. Glances 5.0 reports the current level of an ongoing incident, so a critical alert that has calmed down to a warning shows both.
+- The setup guide uses the Glances 5.0 release (`pip install glances`, Docker tag `latest`) instead of the beta builds.
+
 ### Fixed
+
+- A server with the process plugins turned off no longer makes the overview fail (quick look and swap were missing); the Processes section says that the plugin is not active.
+- A server that keeps no history (`history_size=0` or `--disable-history`) shows a hint in the History section and the trend card instead of an error.
 
 - The iPhone and iPad app now builds and runs in the simulator: it uses the App Group `group.<bundle id>` on iOS and no longer compiles Mac-only files.
 - The iPad app now shows the Storage, Network, Processes, Containers and Alerts sections; their tables no longer collapse to zero height inside a scroll view.

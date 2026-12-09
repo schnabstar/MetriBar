@@ -47,6 +47,18 @@ public struct ServerSnapshot: Sendable, Equatable {
     public var hasUnhealthyContainers: Bool {
         containers?.items.contains { $0.isUnhealthy } ?? false
     }
+
+    /// Whether the server keeps a history. Only a server that says it does
+    /// not (`/status` of Glances 5.0.0 and later) counts as without one.
+    public var keepsHistory: Bool {
+        status?.history != false
+    }
+
+    /// Whether the server is known not to publish `plugin`. Unknown until
+    /// the plugin list has been loaded.
+    public func lacksPlugin(_ plugin: String) -> Bool {
+        !plugins.isEmpty && !plugins.contains(plugin)
+    }
 }
 
 public struct HistorySet: Sendable, Equatable {
@@ -56,6 +68,14 @@ public struct HistorySet: Sendable, Equatable {
     public var network: History?
 
     public init() {}
+
+    /// CPU usage over time: Glances' `total`, which matches the CPU value of
+    /// the menu bar, or `user` plus `system` from servers without it (the
+    /// Glances 5 betas kept no history of the total).
+    public var cpuTotal: [History.Point] {
+        guard let cpu else { return [] }
+        return cpu.series["total"] != nil ? cpu.points("total") : cpu.sum(["user", "system"])
+    }
 }
 
 public enum ConnectionState: Sendable, Equatable {

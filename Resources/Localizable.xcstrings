@@ -297,16 +297,6 @@
         }
       }
     },
-    "5 min" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5 Min."
-          }
-        }
-      }
-    },
     "5 min %@ · 15 min %@" : {
       "localizations" : {
         "de" : {
@@ -1315,12 +1305,42 @@
         }
       }
     },
+    "Glances keeps no history on this server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances speichert auf diesem Server keinen Verlauf."
+          }
+        }
+      }
+    },
+    "Glances keeps no history on this server. Set history_size in the [global] section of glances.conf to a value above 0, and do not start Glances with --disable-history." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances speichert auf diesem Server keinen Verlauf. Setze history_size im Abschnitt [global] der glances.conf auf einen Wert über 0 und starte Glances nicht mit --disable-history."
+          }
+        }
+      }
+    },
     "Glances on this server does not publish container data." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glances liefert auf diesem Server keine Container-Daten."
+          }
+        }
+      }
+    },
+    "Glances on this server does not publish process data." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances liefert auf diesem Server keine Prozessdaten."
           }
         }
       }
@@ -2046,6 +2066,16 @@
         }
       }
     },
+    "No History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Verlauf"
+          }
+        }
+      }
+    },
     "No incidents." : {
       "localizations" : {
         "de" : {
@@ -2426,6 +2456,26 @@
         }
       }
     },
+    "Peak" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchste Stufe"
+          }
+        }
+      }
+    },
+    "Peak: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchste Stufe: %@"
+          }
+        }
+      }
+    },
     "PID" : {
       "localizations" : {
         "de" : {
@@ -2482,6 +2532,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prozesse"
+          }
+        }
+      }
+    },
+    "Processes Plugin Not Active" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prozess-Plugin nicht aktiv"
           }
         }
       }
@@ -3335,12 +3395,12 @@
         }
       }
     },
-    "The answer could not be read. Glances 5 is still in beta; please report this together with the diagnostic details." : {
+    "The answer could not be read. Make sure the server runs a current Glances 5, and if it does, please report this together with the diagnostic details." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Antwort konnte nicht gelesen werden. Glances 5 ist noch eine Beta – bitte melde das zusammen mit den Diagnosedetails."
+            "value" : "Die Antwort konnte nicht gelesen werden. Prüfe, ob der Server ein aktuelles Glances 5 verwendet. Falls ja, melde das bitte zusammen mit den Diagnosedetails."
           }
         }
       }

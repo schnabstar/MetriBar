@@ -133,7 +133,7 @@ struct WidgetSnapshotTests {
         #expect(entry.cpu == monitor.snapshot.cpu?.value.total)
         #expect(entry.memory == monitor.snapshot.memory?.value.percent)
         #expect(entry.disk != nil)
-        #expect(entry.temperature == 52)
+        #expect(entry.temperature == 51)
         #expect(entry.updated == monitor.lastSuccess)
         #expect(snapshot.generated == now)
     }

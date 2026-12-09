@@ -18,7 +18,9 @@ struct CompactProcessesView: View {
     }
 
     var body: some View {
-        if monitor.snapshot.processes == nil {
+        if monitor.snapshot.lacksPlugin("processlist") {
+            NoProcessesView()
+        } else if monitor.snapshot.processes == nil {
             FeedPlaceholder(monitor: monitor, feed: .processes)
         } else {
             VStack(spacing: 0) {

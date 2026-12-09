@@ -82,7 +82,7 @@ struct ConnectionTestTests {
     @Test func succeedsAgainstGlances5() async {
         let report = await run(FixtureServer())
         #expect(report.succeeded)
-        #expect(report.glancesVersion == "5.0.0b1")
+        #expect(report.glancesVersion == "5.0.0")
         #expect(report.hostname == "glances-host")
         #expect(report.plugins.contains("containers"))
         #expect(report.problem == nil)

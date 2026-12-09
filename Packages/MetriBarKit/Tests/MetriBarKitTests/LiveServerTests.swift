@@ -25,14 +25,15 @@ struct LiveServerTests {
         _ = try await client.get(.swap)
         _ = try await client.get(.load)
         _ = try await client.get(.uptime)
-        _ = try await client.get(.processCount)
         _ = try await client.get(.fileSystems)
         _ = try await client.get(.diskIO)
         _ = try await client.get(.network)
-        _ = try await client.get(.topProcesses(10))
         _ = try await client.get(.alerts)
         _ = try await client.get(.incidents)
         _ = try await client.get(.history("cpu", count: 10))
+        // `[processlist] disable=True` turns off both process plugins.
+        if plugins.contains("processcount") { _ = try await client.get(.processCount) }
+        if plugins.contains("processlist") { _ = try await client.get(.topProcesses(10)) }
         if plugins.contains("containers") { _ = try await client.get(.containers) }
         if plugins.contains("sensors") { _ = try await client.get(.sensors) }
         if plugins.contains("gpu") { _ = try await client.get(.gpu) }
@@ -72,6 +73,27 @@ struct LiveServerTests {
         #expect(memory.value.percent != nil)
         let uptime = try await client.get(.uptime)
         #expect(uptime.value.duration != nil)
+    }
+
+    /// The fields the history charts draw. Glances decides per field whether
+    /// it keeps a history (5.0.0 dropped the 5 minute load), so a change
+    /// shows up here before a chart stays empty.
+    @Test func historyHasTheChartedFields() async throws {
+        let status = try await client.checkServer()
+        try #require(status.history != false, "The server keeps no history")
+        var cpu = try await client.get(.history("cpu", count: 5))
+        for _ in 0..<30 where cpu.timestamps.isEmpty {
+            try await Task.sleep(for: .seconds(1))
+            cpu = try await client.get(.history("cpu", count: 5))
+        }
+        #expect(Set(cpu.series.keys).isSuperset(of: ["total", "user", "system"]), "\(cpu.series.keys)")
+        let load = try await client.get(.history("load", count: 5))
+        #expect(Set(load.series.keys).isSuperset(of: ["min1", "min15"]), "\(load.series.keys)")
+        let memory = try await client.get(.history("mem", count: 5, field: "percent"))
+        #expect(memory.series["percent"] != nil)
+        let network = try await client.get(.history("network", count: 5))
+        #expect(network.itemSeries["bytes_recv"] != nil)
+        #expect(network.itemSeries["bytes_sent"] != nil)
     }
 }
 

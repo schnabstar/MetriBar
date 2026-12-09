@@ -1,6 +1,6 @@
 {
   "anonymized": true,
-  "captured_on": "2026-10-26",
+  "captured_on": "2026-12-09",
   "endpoints": {
     "alert": "/api/5/alert",
     "alert-incidents": "/api/5/alert/incidents",
@@ -29,7 +29,7 @@
     "system": "/api/5/system",
     "uptime": "/api/5/uptime"
   },
-  "glances_version": "5.0.0b1",
+  "glances_version": "5.0.0",
   "http_status": {
     "alert": 200,
     "alert-incidents": 200,
@@ -57,5 +57,6 @@
     "status": 200,
     "system": 200,
     "uptime": 200
-  }
+  },
+  "notes": "The process plugins (amps, processcount, processlist, programlist) are turned off on the capture server. processcount and processlist-top are kept from the 5.0.0b1 capture of 2026-10-26, whose format 5.0.0 did not change, and pluginslist lists those plugins again."
 }

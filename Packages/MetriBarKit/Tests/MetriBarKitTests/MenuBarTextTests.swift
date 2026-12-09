@@ -52,8 +52,8 @@ struct MenuBarTextTests {
         }
         snapshot.fileSystems = ItemCollection(items: fileSystems)
         #expect(MenuBarText.value(.disk, from: snapshot) == 91.5)
-        // The fixture has 36, 52 and 40 degrees; the fan is not a temperature.
-        #expect(MenuBarText.value(.temperature, from: try self.snapshot()) == 52)
+        // The fixture has 35, 51 and 40 degrees; the fan is not a temperature.
+        #expect(MenuBarText.value(.temperature, from: try self.snapshot()) == 51)
     }
 
     @Test func containersCountTheUnhealthyOnes() throws {

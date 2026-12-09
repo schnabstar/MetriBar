@@ -26,7 +26,7 @@
       "label": "Composite",
       "type": "temperature_core",
       "unit": "C",
-      "value": 36,
+      "value": 35,
       "warning": 82
     },
     {
@@ -34,7 +34,7 @@
       "label": "cpu_thermal 0",
       "type": "temperature_core",
       "unit": "C",
-      "value": 52,
+      "value": 51,
       "warning": null
     },
     {
@@ -42,7 +42,7 @@
       "label": "pwmfan 0",
       "type": "fan_speed",
       "unit": "R",
-      "value": 1123,
+      "value": 1130,
       "warning": null
     },
     {
@@ -54,5 +54,5 @@
       "warning": null
     }
   ],
-  "time_since_update": 30.008280034002382
+  "time_since_update": 59.11255392397288
 }

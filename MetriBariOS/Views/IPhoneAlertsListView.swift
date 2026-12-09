@@ -54,6 +54,10 @@ struct IPhoneAlertsListView: View {
                                         Text("•")
                                         Text(Format.time(begin))
                                     }
+                                    if let peak = item.incident.higherPeak {
+                                        Text("•")
+                                        Text("Peak: \(AlertText.level(peak))")
+                                    }
                                 }
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)

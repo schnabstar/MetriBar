@@ -16,6 +16,7 @@ struct ModelDecodingTests {
         let status = try decode(.status, fixture: "status")
         #expect(status.version == "5")
         #expect(status.glancesVersion?.hasPrefix("5.") == true)
+        #expect(status.history == true)
     }
 
     @Test func pluginsList() throws {
@@ -157,29 +158,82 @@ struct ModelDecodingTests {
         #expect(incidents.isInitializing != nil)
     }
 
-    @Test func syntheticAlertEvent() throws {
-        // Shape from glances/alerts.py (_build_event); no real sample yet.
+    @Test func alertEvent() throws {
+        // A real event of Glances 5.0.0 (host and process names replaced).
         let json = #"""
-            [{"ts": "2026-10-26T07:37:11.435495+00:00", "plugin": "fs", "key": "/mnt/data",
-              "field": "percent", "level": "warning", "previous_level": "careful", "value": 91.2,
-              "prominent": false, "is_initial": false, "hostname": "glances-host"}]
+            [{"ts": "2026-12-09T10:51:51.931367+00:00", "plugin": "mem", "key": null, "field": "percent",
+              "level": "warning", "previous_level": "ok", "value": 59.2, "prominent": true, "is_initial": true,
+              "hostname": "glances-host", "top": ["process-01", "process-02"], "top_sort": "memory_percent"},
+             {"ts": "2026-12-09T10:51:51.932239+00:00", "plugin": "fs", "key": "/mnt/data", "field": "percent",
+              "level": "critical", "previous_level": "warning", "value": 91.2, "prominent": false,
+              "is_initial": false, "hostname": "glances-host"}]
             """#
-        let event = try #require(try GlancesClient.decode([AlertEvent].self, from: Data(json.utf8)).first)
-        #expect(event.level == .warning)
-        #expect(event.previousLevel == .careful)
-        #expect(event.key == "/mnt/data")
-        #expect(event.date != nil)
+        let events = try GlancesClient.decode([AlertEvent].self, from: Data(json.utf8))
+        #expect(events.count == 2)
+        #expect(events[0].level == .warning)
+        #expect(events[0].previousLevel == .ok)
+        #expect(events[0].key == nil)
+        #expect(events[0].isInitial == true)
+        let date = try #require(events[0].date)
+        #expect(abs(date.timeIntervalSince1970 - 1_796_813_511.931_367) < 0.001)
+        #expect(events[1].key == "/mnt/data")
+        #expect(events[1].level == .critical)
+    }
+
+    @Test func incidentsCarryTheCurrentAndThePeakLevel() throws {
+        // Glances 5.0.0: `level` is the current level of an ongoing incident.
+        let json = #"""
+            {"is_initializing": false, "incidents": [
+              {"plugin": "load", "key": null, "field": "min15", "level": "warning", "peak_level": "critical",
+               "begin": "2026-12-09T10:51:51.932262+00:00", "end": null, "ongoing": true, "partial": false,
+               "prominent": true, "top": ["process-01"], "top_sort": "cpu_percent", "duration": "8s"},
+              {"plugin": "mem", "key": null, "field": "percent", "level": "critical", "peak_level": "critical",
+               "begin": "2026-12-09T09:00:00+00:00", "end": "2026-12-09T09:05:00+00:00", "ongoing": false,
+               "partial": false, "prominent": true, "top": [], "top_sort": null, "duration": "5m"}]}
+            """#
+        let incidents = try #require(try GlancesClient.decode(AlertIncidents.self, from: Data(json.utf8)).incidents)
+        #expect(incidents.count == 2)
+        #expect(incidents[0].level == .warning)
+        #expect(incidents[0].peakLevel == .critical)
+        #expect(incidents[0].higherPeak == .critical)
+        #expect(incidents[0].top == ["process-01"])
+        #expect(incidents[1].peakLevel == .critical)
+        #expect(incidents[1].higherPeak == nil)
+        #expect(incidents[1].endDate != nil)
+    }
+
+    @Test func incidentsOfTheBetasHaveNoPeak() throws {
+        let json = #"{"incidents": [{"plugin": "cpu", "field": "total", "level": "critical", "ongoing": true}]}"#
+        let incidents = try GlancesClient.decode(AlertIncidents.self, from: Data(json.utf8))
+        let incident = try #require(incidents.incidents?.first)
+        #expect(incident.peakLevel == nil)
+        #expect(incident.higherPeak == nil)
+    }
+
+    @Test func historyFlagOfTheStatus() throws {
+        func snapshot(_ json: String) throws -> ServerSnapshot {
+            var snapshot = ServerSnapshot()
+            snapshot.status = try GlancesClient.decode(ServerStatus.self, from: Data(json.utf8))
+            return snapshot
+        }
+        #expect(try snapshot(#"{"version": "5", "history": true}"#).keepsHistory)
+        #expect(try !snapshot(#"{"version": "5", "history": false}"#).keepsHistory)
+        // The betas did not say; their history was on by default.
+        #expect(try snapshot(#"{"version": "5", "glances_version": "5.0.0b1"}"#).keepsHistory)
+        #expect(ServerSnapshot().keepsHistory)
     }
 
     @Test func history() throws {
         let cpu = try decode(.history("cpu", count: 30), fixture: "cpu-history")
         #expect(cpu.timestamps.count == 30)
         #expect(cpu.points("user").count == 30)
+        #expect(cpu.points("total").count == 30)
         #expect(cpu.points("missing").isEmpty)
         let memory = try decode(.history("mem", count: 30, field: "percent"), fixture: "mem-history")
         #expect(Set(memory.series.keys) == ["percent"])
+        // Glances 5.0.0 keeps no history of the 5 minute load.
         let load = try decode(.history("load", count: 30), fixture: "load-history")
-        #expect(Set(load.series.keys) == ["min1", "min5", "min15"])
+        #expect(Set(load.series.keys) == ["min1", "min15"])
         // Collection plugins nest the values per item.
         let network = try decode(.history("network", count: 30), fixture: "network-history")
         #expect(network.series.isEmpty)
@@ -193,6 +247,27 @@ struct ModelDecodingTests {
         let history = try GlancesClient.decode(History.self, from: Data(json.utf8))
         #expect(history.points("user").map(\.value) == [1.5])
         #expect(history.points("bytes_recv", item: "eth0").map(\.value) == [10, 20])
+    }
+
+    @Test func sumAddsFieldsPointByPoint() {
+        let history = History(timestamps: [1, 2, 3], series: ["user": [1, 2, nil], "system": [10, 20, 30]])
+        #expect(history.sum(["user", "system"]).map(\.value) == [11, 22])
+        let dates = [Date(timeIntervalSince1970: 1), Date(timeIntervalSince1970: 2)]
+        #expect(history.sum(["user", "system"]).map(\.date) == dates)
+        #expect(history.sum(["user", "missing"]).isEmpty)
+        #expect(history.sum([]).isEmpty)
+    }
+
+    @Test func cpuTotalPrefersTheTotalOfGlances() throws {
+        var set = HistorySet()
+        #expect(set.cpuTotal.isEmpty)
+        set.cpu = History(timestamps: [1, 2], series: ["total": [30, 40], "user": [10, 10], "system": [5, 5]])
+        #expect(set.cpuTotal.map(\.value) == [30, 40])
+        // The betas kept only user and system.
+        set.cpu = History(timestamps: [1, 2], series: ["user": [10, 10], "system": [5, 6]])
+        #expect(set.cpuTotal.map(\.value) == [15, 16])
+        set.cpu = try decode(.history("cpu", count: 30), fixture: "cpu-history")
+        #expect(set.cpuTotal == set.cpu?.points("total"))
     }
 
     @Test func historySkipsGaps() {

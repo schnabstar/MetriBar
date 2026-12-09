@@ -26,18 +26,18 @@
     }
   },
   "cpucore": 4,
-  "ctx_switches": 10800.059205684614,
+  "ctx_switches": 10076.25485244023,
   "guest": 0.0,
-  "idle": 87.5,
-  "interrupts": 6278.746815545193,
-  "iowait": 0.5,
+  "idle": 89.8,
+  "interrupts": 5907.369839188055,
+  "iowait": 0.2,
   "irq": 0.0,
   "nice": 0.0,
-  "soft_interrupts": 1248.9239875300154,
+  "soft_interrupts": 1172.1178167504677,
   "steal": 0.0,
   "syscalls": 0.0,
-  "system": 2.7,
-  "time_since_update": 5.010713271971326,
-  "total": 12.5,
-  "user": 9.2
+  "system": 2.9,
+  "time_since_update": 5.002056889003143,
+  "total": 10.2,
+  "user": 7.0
 }

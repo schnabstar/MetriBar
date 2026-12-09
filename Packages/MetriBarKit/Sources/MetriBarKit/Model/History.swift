@@ -78,6 +78,19 @@ public struct History: Decodable, Sendable, Equatable {
         }
     }
 
+    /// Sum of several fields, point by point. A point is left out when one of
+    /// the fields has no value for it, and nothing is returned when one of
+    /// the fields is missing.
+    public func sum(_ fields: [String]) -> [Point] {
+        let columns = fields.compactMap { series[$0] }
+        guard !columns.isEmpty, columns.count == fields.count else { return [] }
+        return timestamps.enumerated().compactMap { index, timestamp in
+            let values = columns.compactMap { index < $0.count ? $0[index] : nil }
+            guard values.count == columns.count else { return nil }
+            return Point(date: Date(timeIntervalSince1970: timestamp), value: values.reduce(0, +))
+        }
+    }
+
     /// Item keys that have values for `field`, sorted.
     public func items(for field: String) -> [String] {
         itemSeries[field]?.keys.sorted() ?? []

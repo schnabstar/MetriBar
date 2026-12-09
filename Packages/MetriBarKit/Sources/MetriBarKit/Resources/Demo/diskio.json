@@ -11,37 +11,7 @@
         "prominent": false
       }
     },
-    "nvme0n1p1": {
-      "read_latency": {
-        "level": "ok",
-        "prominent": false
-      },
-      "write_latency": {
-        "level": "ok",
-        "prominent": false
-      }
-    },
-    "nvme0n1p2": {
-      "read_latency": {
-        "level": "ok",
-        "prominent": false
-      },
-      "write_latency": {
-        "level": "ok",
-        "prominent": false
-      }
-    },
     "sda": {
-      "read_latency": {
-        "level": "ok",
-        "prominent": false
-      },
-      "write_latency": {
-        "level": "ok",
-        "prominent": false
-      }
-    },
-    "sda1": {
       "read_latency": {
         "level": "ok",
         "prominent": false
@@ -54,85 +24,39 @@
   },
   "data": [
     {
+      "alias": "Intern-SSD",
       "disk_name": "nvme0n1",
       "hidden": false,
-      "read_bytes": 6543.621922774172,
-      "read_bytes_cumul": 47453878784,
-      "read_count": 0.39939098649744703,
-      "read_count_cumul": 2090179,
-      "read_latency": 1,
-      "read_time": 0.39939098649744703,
-      "write_bytes": 777055.103329433,
-      "write_bytes_cumul": 56867502080,
-      "write_count": 45.92996344720641,
-      "write_count_cumul": 2434866,
-      "write_latency": 0,
-      "write_time": 27.358282575075123
-    },
-    {
-      "disk_name": "nvme0n1p1",
-      "hidden": false,
-      "read_bytes": 0.0,
-      "read_bytes_cumul": 151318016,
-      "read_count": 0.0,
-      "read_count_cumul": 3236,
+      "read_bytes": 26205.889391097502,
+      "read_bytes_cumul": 182078173184,
+      "read_count": 1.5994805536558534,
+      "read_count_cumul": 8174669,
       "read_latency": 0,
-      "read_time": 0.0,
-      "write_bytes": 0.0,
-      "write_bytes_cumul": 1024,
-      "write_count": 0.0,
-      "write_count_cumul": 2,
+      "read_time": 1.3995454844488717,
+      "write_bytes": 313651.7386496982,
+      "write_bytes_cumul": 471623026688,
+      "write_count": 18.993831574663258,
+      "write_count_cumul": 21437624,
       "write_latency": 0,
-      "write_time": 0.0
+      "write_time": 9.59688332193512
     },
     {
-      "disk_name": "nvme0n1p2",
-      "hidden": false,
-      "read_bytes": 6543.621922774172,
-      "read_bytes_cumul": 47300758528,
-      "read_count": 0.39939098649744703,
-      "read_count_cumul": 2086875,
-      "read_latency": 0,
-      "read_time": 0.19969549324872352,
-      "write_bytes": 777055.103329433,
-      "write_bytes_cumul": 56867501056,
-      "write_count": 45.92996344720641,
-      "write_count_cumul": 2434862,
-      "write_latency": 0,
-      "write_time": 27.1585870818264
-    },
-    {
+      "alias": "Extern-SSD",
       "disk_name": "sda",
       "hidden": false,
       "read_bytes": 0.0,
-      "read_bytes_cumul": 9531917312,
+      "read_bytes_cumul": 44348952576,
       "read_count": 0.0,
-      "read_count_cumul": 541225,
+      "read_count_cumul": 2152293,
       "read_latency": 0,
       "read_time": 0.0,
-      "write_bytes": 4907.716442080629,
-      "write_bytes_cumul": 6259795456,
-      "write_count": 0.39939098649744703,
-      "write_count_cumul": 329341,
+      "write_bytes": 20780.451353096847,
+      "write_bytes_cumul": 34533220864,
+      "write_count": 4.998376730174542,
+      "write_count_cumul": 1240830,
       "write_latency": 1,
-      "write_time": 0.5990864797461706
-    },
-    {
-      "disk_name": "sda1",
-      "hidden": false,
-      "read_bytes": 0.0,
-      "read_bytes_cumul": 9530131456,
-      "read_count": 0.0,
-      "read_count_cumul": 541160,
-      "read_latency": 0,
-      "read_time": 0.0,
-      "write_bytes": 4907.716442080629,
-      "write_bytes_cumul": 6259795456,
-      "write_count": 0.39939098649744703,
-      "write_count_cumul": 329341,
-      "write_latency": 1,
-      "write_time": 0.5990864797461706
+      "write_time": 6.397922214623414
     }
   ],
-  "time_since_update": 5.007624277001014
+  "time_since_update": 5.001623796997592
 }

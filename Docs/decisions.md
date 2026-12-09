@@ -2,6 +2,20 @@
 
 A running log of technical decisions and of what we learned from real Glances 5 servers. Newest entries first.
 
+## 2026-12-09 – Glances 5.0.0 release
+
+Glances 5.0.0 was released on 5 December 2026 (PyPI `5.0.0`, Docker `5.0.0.1`, `latest` and `latest-full`; `dev` and `develop` moved on to 5.0.1). Compared with the 5.0.0b1 build the fixtures came from, read from the source and checked against a local 5.0.0 and the capture server:
+
+- **Unchanged for MetriBar:** `/status` and the version check, the routes and payloads of every plugin MetriBar reads, `_levels`, the columnar history with `nb`, `field` and `item`, 404 for unknown plugins and fields, `200 null` while a plugin has not collected yet, HTTP Basic, 401, 429 with `Retry-After` and the limit of 10 failed logins per minute, container `image` as a list, and the health state in place of `running` (now also for Podman).
+- **History fields changed:** CPU keeps a history of `total` and `iowait` besides `user` and `system`; load keeps none for `min5` (asking for it is a 404). The load chart shows 1 and 15 minutes, and the overview's CPU trend uses `total`, the value the menu bar shows (`HistorySet.cpuTotal`, falling back to user plus system). A live test now checks the charted fields, so a removed history field fails the nightly run instead of leaving a chart empty.
+- **`/status` reports `history`.** A server with `history_size=0` or `--disable-history` says `false`; the monitor then skips the history feed (every request would be a 404) and the views say why. A missing flag counts as history on.
+- **Incident levels:** `level` is the current level of an ongoing incident and the highest level of a resolved one; the new `peak_level` is the highest level. The betas always sent the highest level in `level`. MetriBar shows both (a Peak column on the Mac, "Peak: …" in the lists when it is above the current level).
+- **Alert events confirmed** with a real 5.0.0 sample: the fields MetriBar decodes are as expected; some events also carry `top` and `top_sort`, which MetriBar does not use.
+- **Process plugins are optional.** The capture server has the process plugins turned off, which showed that a missing `processcount` failed the whole overview feed (quick look and swap included). The overview and processes feeds now ask only for published plugins, and the Processes section says when the plugin is not active.
+- **Fixtures and demo data** were captured again from the 5.0.0 server. `processcount` and `processlist-top` are kept from the beta capture, because the server publishes no process data and their format did not change; `META.json` notes this.
+- **Integration** now runs nightly against the latest 5.x release from PyPI and against `develop`.
+- **Docker images** ship their own `/etc/glances/glances.conf` (5.0.0.1 fixed its `bind_address`); the setup guide's compose file passes its own file with `-C` and is not affected. `[outputs] url_prefix` serves Glances under a path, `/status` included; MetriBar already keeps path prefixes in the server URL.
+
 ## 2026-11-18 – iPhone and iPad build
 
 - **iOS needs its own App Group identifier.** The Mac value (`$(TeamIdentifierPrefix)$(METRIBAR_BUNDLE_ID)`) is rejected on iOS ("Application Group identifiers should start with 'group.'"), and the wildcard profile has no App Groups capability. `METRIBAR_IOS_APP_GROUP = group.$(METRIBAR_BUNDLE_ID)` in `Config/Shared.xcconfig` is applied to `MetriBar-iOS` and `MetriBarWidgets-iOS` as `METRIBAR_APP_GROUP` in `project.yml`; the Mac targets are unchanged. Automatic signing registers the group with the developer account on the first signed build.

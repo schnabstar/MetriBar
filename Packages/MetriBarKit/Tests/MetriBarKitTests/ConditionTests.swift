@@ -30,7 +30,7 @@ struct ConditionTests {
 
         let mounts = conditions.filter { $0.kind == .fileSystem }.compactMap(\.item)
         #expect(mounts.contains("/mnt/volume-01"))
-        #expect(conditions.first { $0.item == "/mnt/volume-01" }?.value == 20.4)
+        #expect(conditions.first { $0.item == "/mnt/volume-01" }?.value == 17.9)
 
         #expect(conditions.contains { $0.kind == .container })
         // Only temperatures; the fan is not one.

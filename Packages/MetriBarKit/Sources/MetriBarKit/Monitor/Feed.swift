@@ -4,18 +4,19 @@ public enum Feed: Hashable, Sendable, CaseIterable {
     /// cpu, mem, load, uptime: menu bar, popover and dashboard header.
     case core
     case containers
-    /// quicklook, processcount, memswap: dashboard overview.
+    /// quicklook, processcount (if the server publishes it), memswap: dashboard overview.
     case overview
     /// fs, diskio, memswap
     case storage
     case network
     /// sensors and, if present, gpu; the temperatures count toward the health
     case sensors
-    /// processcount and the top processes
+    /// processcount and the top processes, if the server publishes them
     case processes
     /// alert events and incidents
     case alerts
-    /// cpu, mem, load and network history, refreshed less often
+    /// cpu, mem, load and network history, refreshed less often; not fetched
+    /// from a server that keeps no history
     case history
 
     /// Feeds every monitor fetches, also when no view is visible.

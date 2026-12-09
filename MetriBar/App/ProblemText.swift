@@ -120,7 +120,7 @@ extension ConnectionProblem {
         case .invalidResponse:
             String(
                 localized:
-                    "The answer could not be read. Glances 5 is still in beta; please report this together with the diagnostic details."
+                    "The answer could not be read. Make sure the server runs a current Glances 5, and if it does, please report this together with the diagnostic details."
             )
         case .other(let description):
             description

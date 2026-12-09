@@ -54,6 +54,8 @@ struct AlertsView: View {
             }
             TableColumn("Level", value: \.level) { LevelLabel(level: $0.level) }
                 .width(min: 80, ideal: 100)
+            TableColumn("Peak", value: \.peak) { LevelLabel(level: $0.peak) }
+                .width(min: 80, ideal: 100)
             TableColumn("Start", value: \.begin) { Text(Format.time($0.beginDate)) }
                 .width(min: 70, ideal: 90)
             TableColumn("End", value: \.end) { row in
@@ -103,7 +105,12 @@ struct AlertsView: View {
 nonisolated struct IncidentTableRow: Identifiable, Sendable {
     let id: Int
     let subject: String
+    /// The current level of an ongoing incident, the highest of a resolved one.
     let level: Level
+    /// The highest level the incident reached.
+    let peak: Level
+    /// `peak` when it is above `level`.
+    let higherPeak: Level?
     let ongoing: Bool
     /// 0 for ongoing incidents, so they sort first.
     let rank: Int
@@ -115,6 +122,9 @@ nonisolated struct IncidentTableRow: Identifiable, Sendable {
         id = index
         subject = AlertText.subject(plugin: incident.plugin, field: incident.field, key: incident.key)
         level = incident.level ?? .unknown
+        // Before Glances 5.0.0, `level` was the highest level.
+        peak = incident.peakLevel ?? level
+        higherPeak = incident.higherPeak
         ongoing = incident.ongoing == true
         rank = ongoing ? 0 : 1
         beginDate = incident.beginDate
@@ -163,6 +173,11 @@ struct IncidentRow: View {
                 Text(timing)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let peak = incident.higherPeak {
+                    Text("Peak: \(AlertText.level(peak))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if let top = incident.top, !top.isEmpty {
                     Text("Top processes: \(top.joined(separator: ", "))")
                         .font(.caption)

@@ -69,9 +69,9 @@
   "data": [
     {
       "bytes_recv": 0.0,
-      "bytes_recv_cumul": 67405,
+      "bytes_recv_cumul": 112194,
       "bytes_sent": 0.0,
-      "bytes_sent_cumul": 67405,
+      "bytes_sent_cumul": 112194,
       "bytes_speed_rate_per_sec": 0.0,
       "dropped_in": 0.0,
       "dropped_out": 0.0,
@@ -82,10 +82,10 @@
       "is_up": true
     },
     {
-      "bytes_recv": 193358.50448061017,
-      "bytes_recv_cumul": 58487372,
-      "bytes_sent": 8200.32882988927,
-      "bytes_sent_cumul": 2589397,
+      "bytes_recv": 0.0,
+      "bytes_recv_cumul": 16743,
+      "bytes_sent": 0.0,
+      "bytes_sent_cumul": 50862,
       "bytes_speed_rate_per_sec": 1250000000.0,
       "dropped_in": 0.0,
       "dropped_out": 0.0,
@@ -96,10 +96,10 @@
       "is_up": true
     },
     {
-      "bytes_recv": 1421.7096812778693,
-      "bytes_recv_cumul": 119321,
-      "bytes_sent": 11353.917621717197,
-      "bytes_sent_cumul": 2145723,
+      "bytes_recv": 0.0,
+      "bytes_recv_cumul": 6438,
+      "bytes_sent": 0.0,
+      "bytes_sent_cumul": 6286,
       "bytes_speed_rate_per_sec": 1250000000.0,
       "dropped_in": 0.0,
       "dropped_out": 0.0,
@@ -110,10 +110,10 @@
       "is_up": true
     },
     {
-      "bytes_recv": 0.0,
-      "bytes_recv_cumul": 2918,
-      "bytes_sent": 0.0,
-      "bytes_sent_cumul": 3673,
+      "bytes_recv": 175568.8668576162,
+      "bytes_recv_cumul": 118095439,
+      "bytes_sent": 7412.422129066526,
+      "bytes_sent_cumul": 5756565,
       "bytes_speed_rate_per_sec": 1250000000.0,
       "dropped_in": 0.0,
       "dropped_out": 0.0,
@@ -124,5 +124,5 @@
       "is_up": true
     }
   ],
-  "time_since_update": 5.0101649400021415
+  "time_since_update": 5.002008703013416
 }

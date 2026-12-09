@@ -1,7 +1,8 @@
 name: Integration
 
-# Runs the live tests against Glances 5 from the develop branch, to notice
-# API changes in the beta early. Containers are not available on the runner.
+# Runs the live tests against the latest Glances 5 release from PyPI and
+# against the develop branch, which shows API changes before they are
+# released. Containers are not available on the runner.
 on:
   workflow_dispatch:
   schedule:
@@ -11,10 +12,18 @@ permissions:
   contents: read
 
 jobs:
-  glances-develop:
-    name: Glances 5 (develop)
+  glances:
+    name: Glances 5 (${{ matrix.source }})
     runs-on: macos-26
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: release
+            package: "glances[web]>=5,<6"
+          - source: develop
+            package: "glances[web] @ git+https://github.com/nicolargo/glances.git@develop"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -24,7 +33,11 @@ jobs:
           sudo xcode-select --switch "$xcode"
 
       - name: Install Glances 5
-        run: pipx install "glances[web] @ git+https://github.com/nicolargo/glances.git@develop"
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          pipx install "$PACKAGE"
+          glances --version
 
       - name: Start Glances
         run: |
