@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Tested against the released Glances 5.0.0.
+## [0.13.0] - 2026-12-09
+
+Requires a server running Glances 5 and macOS 26 or later. Tested against the released Glances 5.0.0.
 
 ### Changed
 
@@ -31,7 +33,6 @@ Tested against the released Glances 5.0.0.
 - Removing a server on iPhone asks first, as on the Mac.
 - A server with the process plugins turned off no longer makes the overview fail (quick look and swap were missing); the Processes section says that the plugin is not active.
 - A server that keeps no history (`history_size=0` or `--disable-history`) shows a hint in the History section and the trend card instead of an error.
-
 - The iPhone and iPad app now builds and runs in the simulator: it uses the App Group `group.<bundle id>` on iOS and no longer compiles Mac-only files.
 - The iPad app now shows the Storage, Network, Processes, Containers and Alerts sections; their tables no longer collapse to zero height inside a scroll view.
 
