@@ -123,7 +123,7 @@
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .opacity(monitor.isStale ? 0.5 : 1)
                 .safeAreaBar(edge: .top) {
-                    if let problem {
+                    if let problem = monitor.bannerProblem {
                         ProblemBanner(problem: problem, monitor: monitor, onShowSettings: showSettings)
                             .padding([.horizontal, .top])
                     }
@@ -156,14 +156,6 @@
             }
         }
 
-        private var problem: ConnectionProblem? {
-            switch monitor.state {
-            case .needsCredentials, .unsupportedVersion: ConnectionProblem(monitor.state)
-            case .failed where monitor.health == .offline: ConnectionProblem(monitor.state)
-            default: nil
-            }
-        }
-
         /// What the section shows, falling back to the system and uptime.
         private var subtitle: String {
             let snapshot = monitor.snapshot
@@ -187,11 +179,6 @@
             NSApplication.shared.activate()
             openSettings()
         }
-    }
-
-    extension FocusedValues {
-        /// Server shown in the focused dashboard window, for the menu commands.
-        @Entry var dashboardMonitor: ServerMonitor?
     }
 
     /// MetriBar is a menu bar app without a Dock icon. While the dashboard is

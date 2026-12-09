@@ -137,3 +137,15 @@ extension ConnectionProblem {
         }
     }
 }
+
+extension ServerMonitor {
+    /// The problem that makes the server unusable, for the banner; single
+    /// failed attempts only show as "Retrying…".
+    var bannerProblem: ConnectionProblem? {
+        switch state {
+        case .needsCredentials, .unsupportedVersion: ConnectionProblem(state)
+        case .failed where health == .offline: ConnectionProblem(state)
+        default: nil
+        }
+    }
+}

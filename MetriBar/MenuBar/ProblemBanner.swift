@@ -30,7 +30,7 @@ struct ProblemBanner: View {
                 Spacer(minLength: 8)
                 Button(copied ? "Copied" : "Copy Details", action: copyDetails)
                     .buttonStyle(.borderless)
-                    .controlSize(.small)
+                    .compactControlSize()
                     .help("Copy diagnostic details without passwords or host name")
             }
             Text(effectiveProblem.advice(hasCredentials: monitor.config.username != nil))
@@ -41,12 +41,13 @@ struct ProblemBanner: View {
                 HStack { actions }
                 VStack(alignment: .leading) { actions }
             }
-            .controlSize(.small)
+            .compactControlSize()
+            #if os(iOS)
+                .buttonStyle(.bordered)
+            #endif
         }
-        .padding(10)
-        .background(
-            .orange.opacity(0.1), in: ConcentricRectangle(corners: .concentric(minimum: .fixed(8)), isUniform: true)
-        )
+        .padding(BannerStyle.padding)
+        .background(.orange.opacity(0.1), in: BannerStyle.shape)
         .task(id: problem) {
             localNetworkDenied = false
             if problem.mayBeLocalNetworkPermission {
@@ -79,5 +80,30 @@ struct ProblemBanner: View {
         let report = DiagnosticReport.make(for: monitor, includeHost: false, appVersion: version)
         Clipboard.copy(report)
         copied = true
+    }
+}
+
+/// The shape and controls of the banners above the content.
+enum BannerStyle {
+    #if os(iOS)
+        static let padding: CGFloat = 14
+        /// As round as the cards next to it.
+        static let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(20)), isUniform: true)
+    #else
+        static let padding: CGFloat = 10
+        static let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(8)), isUniform: true)
+    #endif
+}
+
+extension View {
+    /// Small controls on the Mac, where banners sit in a dense menu bar
+    /// window; regular ones on iPhone and iPad, so every button keeps a
+    /// touch target of 44 points.
+    func compactControlSize() -> some View {
+        #if os(macOS)
+            controlSize(.small)
+        #else
+            self
+        #endif
     }
 }

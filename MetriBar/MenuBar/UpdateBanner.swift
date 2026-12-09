@@ -26,10 +26,8 @@ struct UpdateBanner: View {
             .controlSize(.small)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(
-            .blue.opacity(0.1), in: ConcentricRectangle(corners: .concentric(minimum: .fixed(8)), isUniform: true)
-        )
+        .padding(BannerStyle.padding)
+        .background(.blue.opacity(0.1), in: BannerStyle.shape)
     }
 
     @ViewBuilder

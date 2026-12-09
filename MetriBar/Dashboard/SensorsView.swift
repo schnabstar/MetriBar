@@ -46,7 +46,7 @@ struct SensorsView: View {
     }
 
     private func sensorCard(_ kind: Sensor.Kind) -> some View {
-        DashboardCard(title: title(for: kind), systemImage: SensorRow.symbol(for: kind)) {
+        DashboardCard(title: Self.title(for: kind), systemImage: SensorRow.symbol(for: kind)) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(sensors.filter { $0.kind == kind }.enumerated()), id: \.offset) { _, sensor in
                     SensorRow(sensor: sensor, showsLimits: true)
@@ -71,7 +71,7 @@ struct SensorsView: View {
         }
     }
 
-    private func title(for kind: Sensor.Kind) -> String {
+    static func title(for kind: Sensor.Kind) -> String {
         switch kind {
         case .temperature: String(localized: "Temperatures")
         case .fan: String(localized: "Fans")

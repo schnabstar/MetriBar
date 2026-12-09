@@ -8,7 +8,7 @@ struct ServerSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let problem {
+            if let problem = monitor.bannerProblem {
                 ProblemBanner(problem: problem, monitor: monitor, onShowSettings: onShowSettings)
             }
             if monitor.snapshot.cpu != nil {
@@ -22,7 +22,7 @@ struct ServerSummary: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-            } else if problem == nil {
+            } else if monitor.bannerProblem == nil {
                 HStack {
                     Spacer()
                     ProgressView().controlSize(.small)
@@ -35,17 +35,6 @@ struct ServerSummary: View {
         .padding(14)
     }
 
-    /// Shown when the server is unusable, not for single failed attempts.
-    private var problem: ConnectionProblem? {
-        switch monitor.state {
-        case .needsCredentials, .unsupportedVersion:
-            ConnectionProblem(monitor.state)
-        case .failed where monitor.health == .offline:
-            ConnectionProblem(monitor.state)
-        default:
-            nil
-        }
-    }
 }
 
 struct MetricsSection: View {
@@ -136,6 +125,9 @@ struct ContainersSection: View {
 struct ContainerRow: View {
     let container: ContainerInfo
 
+    @ScaledMetric(relativeTo: .callout) private var cpuWidth: CGFloat = 44
+    @ScaledMetric(relativeTo: .callout) private var memoryWidth: CGFloat = 72
+
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
@@ -149,11 +141,11 @@ struct ContainerRow: View {
             if container.isRunning {
                 Text(Format.percent(container.cpuPercent))
                     .monospacedDigit()
-                    .frame(width: 44, alignment: .trailing)
+                    .frame(width: cpuWidth, alignment: .trailing)
                 Text(Format.bytes(container.memoryUsage))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .frame(width: 72, alignment: .trailing)
+                    .frame(width: memoryWidth, alignment: .trailing)
             } else {
                 Text(container.status ?? "–").foregroundStyle(.secondary)
             }

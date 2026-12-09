@@ -57,28 +57,48 @@ struct OverviewContent: View {
         let swap = snapshot.swap
         let load = snapshot.load
         let cores = Double(load?.value.cpucore ?? cpu?.value.cpucore ?? 0)
+        let rings = [
+            RingGauge(
+                title: String(localized: "CPU"), percent: cpu?.value.total, level: cpu?.level("total") ?? .unknown,
+                value: Format.percent(cpu?.value.total),
+                detail: String(
+                    localized:
+                        "User \(Format.percent(cpu?.value.user)) · System \(Format.percent(cpu?.value.system))")),
+            RingGauge(
+                title: String(localized: "Memory"), percent: memory?.value.percent,
+                level: memory?.level("percent") ?? .unknown, value: Format.percent(memory?.value.percent),
+                detail: "\(Format.bytes(memory?.value.used)) / \(Format.bytes(memory?.value.total))"),
+            RingGauge(
+                title: String(localized: "Swap"), percent: swap?.value.percent,
+                level: swap?.level("percent") ?? .unknown, value: Format.percent(swap?.value.percent),
+                detail: "\(Format.bytes(swap?.value.used)) / \(Format.bytes(swap?.value.total))"),
+            RingGauge(
+                title: String(localized: "Load"),
+                percent: cores > 0 ? load?.value.min1.map { $0 / cores * 100 } : nil,
+                level: load?.worstLevel ?? .unknown, value: Format.load(load?.value.min1),
+                detail: String(
+                    localized: "5 min \(Format.load(load?.value.min5)) · 15 min \(Format.load(load?.value.min15))")),
+        ]
         return DashboardCard(title: String(localized: "Utilization"), systemImage: "gauge.with.dots.needle.67percent") {
-            HStack(alignment: .top, spacing: 12) {
-                RingGauge(
-                    title: String(localized: "CPU"), percent: cpu?.value.total, level: cpu?.level("total") ?? .unknown,
-                    value: Format.percent(cpu?.value.total),
-                    detail: String(
-                        localized:
-                            "User \(Format.percent(cpu?.value.user)) · System \(Format.percent(cpu?.value.system))"))
-                RingGauge(
-                    title: String(localized: "Memory"), percent: memory?.value.percent,
-                    level: memory?.level("percent") ?? .unknown, value: Format.percent(memory?.value.percent),
-                    detail: "\(Format.bytes(memory?.value.used)) / \(Format.bytes(memory?.value.total))")
-                RingGauge(
-                    title: String(localized: "Swap"), percent: swap?.value.percent,
-                    level: swap?.level("percent") ?? .unknown, value: Format.percent(swap?.value.percent),
-                    detail: "\(Format.bytes(swap?.value.used)) / \(Format.bytes(swap?.value.total))")
-                RingGauge(
-                    title: String(localized: "Load"),
-                    percent: cores > 0 ? load?.value.min1.map { $0 / cores * 100 } : nil,
-                    level: load?.worstLevel ?? .unknown, value: Format.load(load?.value.min1),
-                    detail: String(
-                        localized: "5 min \(Format.load(load?.value.min5)) · 15 min \(Format.load(load?.value.min15))"))
+            // Four in a row where they fit, two by two on an iPhone, one
+            // below the other with the largest text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(rings.indices, id: \.self) { rings[$0] }
+                }
+                Grid(horizontalSpacing: 12, verticalSpacing: 16) {
+                    GridRow(alignment: .top) {
+                        rings[0]
+                        rings[1]
+                    }
+                    GridRow(alignment: .top) {
+                        rings[2]
+                        rings[3]
+                    }
+                }
+                VStack(spacing: 16) {
+                    ForEach(rings.indices, id: \.self) { rings[$0] }
+                }
             }
         }
     }
@@ -476,6 +496,10 @@ private struct FileSystemSummary: View {
 private struct ContainerLoadRow: View {
     let container: ContainerInfo
 
+    @ScaledMetric(relativeTo: .callout) private var barWidth: CGFloat = 60
+    @ScaledMetric(relativeTo: .callout) private var cpuWidth: CGFloat = 40
+    @ScaledMetric(relativeTo: .callout) private var memoryWidth: CGFloat = 70
+
     var body: some View {
         HStack(spacing: 8) {
             Text(container.name ?? "–")
@@ -483,14 +507,14 @@ private struct ContainerLoadRow: View {
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
             UsageBar(fraction: (container.cpuPercent ?? 0) / 100, color: .blue)
-                .frame(width: 60)
+                .frame(width: barWidth)
             Text(Format.percent(container.cpuPercent))
                 .monospacedDigit()
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: cpuWidth, alignment: .trailing)
             Text(Format.bytes(container.memoryUsage))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .frame(width: 70, alignment: .trailing)
+                .frame(width: memoryWidth, alignment: .trailing)
         }
         .font(.callout)
         .accessibilityElement(children: .combine)

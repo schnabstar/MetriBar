@@ -96,6 +96,7 @@ struct MeterRow: View {
     var detail: String?
 
     @Environment(\.meterLabelWidth) private var labelWidth
+    @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 44
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -105,7 +106,7 @@ struct MeterRow: View {
                 Text(Format.percent(percent))
                     .monospacedDigit()
                     .numericTransition(percent)
-                    .frame(width: 44, alignment: .trailing)
+                    .frame(width: valueWidth, alignment: .trailing)
             }
             if let detail {
                 Text(detail)

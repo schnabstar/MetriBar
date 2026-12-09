@@ -39,15 +39,18 @@ struct RingGauge: View {
     var detail: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Grows with Dynamic Type on iPhone and iPad, so the value keeps fitting.
+    @ScaledMetric(relativeTo: .title2) private var diameter: CGFloat = 104
+    @ScaledMetric(relativeTo: .title2) private var lineWidth: CGFloat = 10
 
     var body: some View {
         VStack(spacing: 8) {
             ZStack {
                 Circle()
-                    .stroke(.quaternary, lineWidth: 10)
+                    .stroke(.quaternary, lineWidth: lineWidth)
                 Circle()
                     .trim(from: 0, to: fraction)
-                    .stroke(level.color.gradient, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .stroke(level.color.gradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(reduceMotion ? nil : .default, value: fraction)
                 Text(value)
@@ -57,7 +60,7 @@ struct RingGauge: View {
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, 14)
             }
-            .frame(width: 104, height: 104)
+            .frame(width: diameter, height: diameter)
             Text(title)
                 .font(.headline)
             if let detail {

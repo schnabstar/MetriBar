@@ -9,6 +9,7 @@ import SwiftUI
 struct DashboardCard<Trailing: View, Content: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.openDashboardSection) private var openSection
     let title: String
     let systemImage: String
     var accessory: String?
@@ -18,7 +19,7 @@ struct DashboardCard<Trailing: View, Content: View>: View {
     @ViewBuilder let content: Content
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        RoundedRectangle(cornerRadius: DashboardCardStyle.cornerRadius, style: .continuous)
     }
 
     var body: some View {
@@ -37,7 +38,7 @@ struct DashboardCard<Trailing: View, Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.background.secondary, in: shape)
+        .background(DashboardCardStyle.fill, in: shape)
         .overlay {
             if contrast == .increased {
                 shape.strokeBorder(.separator)
@@ -49,7 +50,11 @@ struct DashboardCard<Trailing: View, Content: View>: View {
     private var titleView: some View {
         if let showAll {
             Button {
-                model.dashboardSection = showAll
+                if let openSection {
+                    openSection(showAll)
+                } else {
+                    model.dashboardSection = showAll
+                }
             } label: {
                 HStack(spacing: 4) {
                     Label(title, systemImage: systemImage)
@@ -78,6 +83,20 @@ extension DashboardCard where Trailing == EmptyView {
             title: title, systemImage: systemImage, accessory: accessory, showAll: showAll, trailing: { EmptyView() },
             content: content)
     }
+}
+
+/// The look the cards share with the other grouped content of a platform.
+enum DashboardCardStyle {
+    #if os(iOS)
+        /// Cards sit on the grouped background, like the sections of an
+        /// inset grouped list, and use their corner radius.
+        static let cornerRadius: CGFloat = 26
+        static let fill = Color(uiColor: .secondarySystemGroupedBackground)
+        static let background = Color(uiColor: .systemGroupedBackground)
+    #else
+        static let cornerRadius: CGFloat = 16
+        static var fill: some ShapeStyle { BackgroundStyle().secondary }
+    #endif
 }
 
 /// Cards in rows of equal height. The number of columns follows the
@@ -156,13 +175,15 @@ struct PercentCell: View {
     let percent: Double?
     var level: Level = .unknown
 
+    @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 40
+
     var body: some View {
         HStack(spacing: 6) {
             UsageBar(fraction: (percent ?? 0) / 100, color: level.color)
                 .frame(minWidth: 40)
             Text(Format.percent(percent))
                 .monospacedDigit()
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: valueWidth, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Format.percent(percent))

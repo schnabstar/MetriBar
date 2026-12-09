@@ -1,4 +1,5 @@
 import MetriBarKit
+import SwiftUI
 
 enum DashboardSection: String, CaseIterable, Identifiable {
     case overview, history, storage, network, sensors, processes, containers, alerts
@@ -49,4 +50,27 @@ enum DashboardSection: String, CaseIterable, Identifiable {
     var shortcut: Character {
         Character(String((Self.allCases.firstIndex(of: self) ?? 0) + 1))
     }
+}
+
+extension FocusedValues {
+    /// Server shown in the focused dashboard, for the menu commands.
+    @Entry var dashboardMonitor: ServerMonitor?
+    /// Whether the process inspector is shown, while the processes are.
+    @Entry var processInspector: Binding<Bool>?
+}
+
+/// Opens a section of the server on screen. The iPhone pushes the section
+/// onto its navigation stack; without this action, cards change the
+/// selected section, as in the Mac and iPad sidebars.
+struct OpenDashboardSectionAction: Sendable {
+    let handler: @MainActor @Sendable (DashboardSection) -> Void
+
+    @MainActor
+    func callAsFunction(_ section: DashboardSection) {
+        handler(section)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var openDashboardSection: OpenDashboardSectionAction?
 }
