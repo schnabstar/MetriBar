@@ -1,6 +1,7 @@
 import MetriBarKit
 import SwiftUI
 
+/// The incidents and events of one server as an inset grouped list.
 struct CompactAlertsView: View {
     let monitor: ServerMonitor
 
@@ -8,7 +9,7 @@ struct CompactAlertsView: View {
         let snapshot = monitor.snapshot
         if snapshot.alerts == nil {
             FeedPlaceholder(monitor: monitor, feed: .alerts)
-        } else if incidents.isEmpty, events.isEmpty {
+        } else if incidents.isEmpty, events.isEmpty, rules.isEmpty {
             ContentUnavailableView(
                 "No Alerts", systemImage: "checkmark.circle",
                 description: Text(
@@ -16,103 +17,93 @@ struct CompactAlertsView: View {
                         ? String(localized: "Glances is still collecting its first values.")
                         : String(localized: "No value has crossed a Glances threshold recently.")))
         } else {
-            VStack(spacing: 20) {
+            List {
+                if !rules.isEmpty {
+                    Section("Your Rules") {
+                        ForEach(rules, id: \.self) { condition in
+                            RuleConditionRow(condition: condition)
+                        }
+                    }
+                }
                 if !incidents.isEmpty {
-                    incidentsSection
+                    Section("Incidents") {
+                        ForEach(Array(incidents.enumerated()), id: \.offset) { _, incident in
+                            IncidentRow(incident: incident)
+                                .padding(.vertical, 2)
+                        }
+                    }
                 }
                 if !events.isEmpty {
-                    eventsSection
-                }
-            }
-            .padding()
-        }
-    }
-
-    private var incidentsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Incidents", systemImage: "exclamationmark.triangle")
-                .font(.headline)
-
-            ForEach(incidents) { incident in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: incident.ongoing ? "exclamationmark.circle.fill" : "checkmark.circle")
-                            .foregroundStyle(incident.ongoing ? incident.level.color : .secondary)
-                        Text(incident.subject)
-                            .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        LevelLabel(level: incident.level)
-                    }
-
-                    HStack(spacing: 12) {
-                        if let begin = incident.beginDate {
-                            Text("Started: \(Format.time(begin))")
-                        }
-                        if incident.ongoing {
-                            Text("Ongoing")
-                                .foregroundStyle(incident.level.color)
-                        } else if let end = incident.endDate {
-                            Text("Ended: \(Format.time(end))")
-                                .foregroundStyle(.secondary)
-                        }
-                        if let peak = incident.higherPeak {
-                            Text("Peak: \(AlertText.level(peak))")
-                        }
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-
-                    if !incident.top.isEmpty {
-                        Text("Top: \(incident.top)")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .padding(14)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-        }
-    }
-
-    private var eventsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Event Timeline", systemImage: "clock")
-                .font(.headline)
-
-            ForEach(events) { event in
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(event.subject)
-                            .font(.subheadline.weight(.medium))
-                        Text(Format.time(event.eventDate))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer()
-
-                    VStack(alignment: .trailing, spacing: 2) {
-                        LevelLabel(level: event.level)
-                        if event.value > 0 {
-                            Text(Format.number(event.value, fractionDigits: 1))
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                    Section("Events") {
+                        ForEach(events) { event in
+                            EventListRow(event: event)
                         }
                     }
                 }
-                .padding(12)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
+            .monospacedDigit()
         }
     }
 
-    private var incidents: [IncidentTableRow] {
-        (monitor.snapshot.incidents?.incidents ?? []).enumerated().map {
-            IncidentTableRow(index: $0.offset, incident: $0.element)
+    /// Ongoing first, then the most recent.
+    private var incidents: [AlertIncident] {
+        (monitor.snapshot.incidents?.incidents ?? []).sorted { lhs, rhs in
+            if (lhs.ongoing == true) != (rhs.ongoing == true) { return lhs.ongoing == true }
+            return (lhs.beginDate ?? .distantPast) > (rhs.beginDate ?? .distantPast)
         }
     }
 
     private var events: [EventTableRow] {
         (monitor.snapshot.alerts ?? []).enumerated().map { EventTableRow(index: $0.offset, event: $0.element) }
+            .sorted { $0.date > $1.date }
+    }
+
+    /// The user's rules that fire on this server.
+    private var rules: [Condition] {
+        monitor.ruleConditions.filter { $0.level >= .warning }
+    }
+}
+
+private struct EventListRow: View {
+    let event: EventTableRow
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.subject)
+                Text(Format.time(event.eventDate))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                LevelLabel(level: event.level)
+                    .font(.footnote)
+                if event.value.isFinite {
+                    Text(Format.number(event.value, fractionDigits: 1))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A rule of the user that fires, with its level.
+struct RuleConditionRow: View {
+    let condition: Condition
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: condition.level.symbolName)
+                .foregroundStyle(condition.level.color)
+            Text(condition.rule.map(RuleText.condition) ?? String(localized: "Rule"))
+            Spacer(minLength: 8)
+            LevelLabel(level: condition.level)
+                .labelStyle(.titleOnly)
+                .font(.footnote)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

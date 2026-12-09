@@ -1,12 +1,12 @@
 import MetriBarKit
 import SwiftUI
 
+/// The containers of a server, problems first; a row opens the container.
 struct CompactContainersView: View {
     let monitor: ServerMonitor
 
     @State private var search = ""
     @State private var runningOnly = false
-    @State private var selectedContainer: ContainerTableRow?
 
     var body: some View {
         let snapshot = monitor.snapshot
@@ -21,60 +21,61 @@ struct CompactContainersView: View {
                 "No Containers", systemImage: "shippingbox",
                 description: Text("Glances reports no containers. Does it have access to the Docker or Podman socket?"))
         } else {
-            VStack(spacing: 0) {
-                HStack {
-                    Toggle("Running Only", isOn: $runningOnly)
-                        .font(.caption)
-                    Spacer()
-                    Text("\(rows.count) containers")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-
-                List {
+            List {
+                Section {
                     ForEach(rows) { row in
-                        Button {
-                            selectedContainer = row
-                        } label: {
+                        NavigationLink(value: IPhoneRoute.container(monitor.id, id: row.id)) {
                             ContainerListRow(row: row)
                         }
-                        .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Show Details", systemImage: "info.circle") {
-                                selectedContainer = row
-                            }
-                            Divider()
                             Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(row.name) }
                             if !row.ports.isEmpty {
                                 Button("Copy Ports", systemImage: "network") { Clipboard.copy(row.ports) }
                             }
                         }
                     }
+                } header: {
+                    if let summary = ContainersView.summary(snapshot) {
+                        Text(summary)
+                    }
                 }
-                .listStyle(.plain)
-                .searchable(text: $search, prompt: Text("Search containers or images"))
             }
-            .sheet(item: $selectedContainer) { row in
-                ContainerDetailSheet(row: row)
+            .monospacedDigit()
+            .searchable(text: $search, prompt: Text("Name or image"))
+            .overlay {
+                if rows.isEmpty {
+                    if search.isEmpty {
+                        ContentUnavailableView("No Running Containers", systemImage: "shippingbox")
+                    } else {
+                        ContentUnavailableView.search(text: search)
+                    }
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Toggle(isOn: $runningOnly) {
+                        Label("Running Only", systemImage: "line.3.horizontal.decrease")
+                    }
+                }
             }
         }
     }
 
+    /// Unhealthy first, then running by CPU usage, then stopped by name.
     private var rows: [ContainerTableRow] {
-        let now = Date()
-        let all = (monitor.snapshot.containers?.items ?? []).compactMap { ContainerTableRow($0, now: now) }
-        let filtered = search.isEmpty ? all : all.filter {
-            $0.name.localizedCaseInsensitiveContains(search) || $0.image.localizedCaseInsensitiveContains(search)
-        }
-        let runningFiltered = runningOnly ? filtered.filter(\.isRunning) : filtered
-        return runningFiltered.sorted { r1, r2 in
-            // Running/unhealthy first, then by name
-            if r1.isUnhealthy != r2.isUnhealthy { return r1.isUnhealthy }
-            if r1.isRunning != r2.isRunning { return r1.isRunning }
-            return r1.name.localizedCaseInsensitiveCompare(r2.name) == .orderedAscending
-        }
+        let now = Date.now
+        return (monitor.snapshot.containers?.items ?? []).compactMap { ContainerTableRow($0, now: now) }
+            .filter { row in
+                (!runningOnly || row.isRunning)
+                    && (search.isEmpty || row.name.localizedCaseInsensitiveContains(search)
+                        || row.image.localizedCaseInsensitiveContains(search))
+            }
+            .sorted { lhs, rhs in
+                if lhs.isUnhealthy != rhs.isUnhealthy { return lhs.isUnhealthy }
+                if lhs.isRunning != rhs.isRunning { return lhs.isRunning }
+                if lhs.isRunning, lhs.cpu != rhs.cpu { return lhs.cpu > rhs.cpu }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
     }
 }
 
@@ -82,39 +83,102 @@ private struct ContainerListRow: View {
     let row: ContainerTableRow
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(spacing: 12) {
             Image(systemName: row.symbol)
                 .foregroundStyle(row.color)
-                .imageScale(.medium)
-
-            VStack(alignment: .leading, spacing: 4) {
+                .imageScale(.small)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(row.name)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
                     .lineLimit(1)
                 Text(row.image.isEmpty ? row.status : row.image)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
             }
-
             Spacer(minLength: 8)
+            if row.isRunning {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(Format.percent(row.cpu))
+                    Text(Format.bytes(row.memory))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text(row.status)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
 
-            VStack(alignment: .trailing, spacing: 4) {
-                if row.isRunning {
-                    Text(row.cpuText)
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                    Text(row.memoryText)
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(row.status.capitalized)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+/// One container, looked up in every new answer of the server.
+struct ContainerDetailView: View {
+    let monitor: ServerMonitor
+    let containerID: String
+
+    var body: some View {
+        Group {
+            if let row {
+                ContainerDetailForm(row: row)
+            } else {
+                ContentUnavailableView(
+                    "Container Not Found", systemImage: "shippingbox",
+                    description: Text("The container was removed from the server."))
+            }
+        }
+        .navigationTitle(row?.name ?? String(localized: "Container"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await monitor.keepActive(DashboardSection.containers.feeds) }
+    }
+
+    private var row: ContainerTableRow? {
+        let now = Date.now
+        return (monitor.snapshot.containers?.items ?? []).lazy.compactMap { ContainerTableRow($0, now: now) }
+            .first { $0.id == containerID }
+    }
+}
+
+/// The values of a container, on its iPhone page and in the iPad inspector.
+struct ContainerDetailForm: View {
+    let row: ContainerTableRow
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Status") {
+                    HStack(spacing: 6) {
+                        Image(systemName: row.symbol)
+                            .foregroundStyle(row.color)
+                            .imageScale(.small)
+                        Text(row.status)
+                    }
+                }
+                LabeledContent("Image", value: row.image.isEmpty ? Format.placeholder : row.image)
+                LabeledContent("Up", value: row.uptimeText)
+            }
+            Section("Usage") {
+                LabeledContent("CPU", value: row.cpuText)
+                LabeledContent("Memory", value: row.memoryText)
+                LabeledContent("Network") {
+                    Text(verbatim: "↓ \(Format.bitsPerSecond(row.networkRx))  ↑ \(Format.bitsPerSecond(row.networkTx))")
+                }
+                LabeledContent("Disk I/O") {
+                    Text(verbatim: "R \(Format.bytesPerSecond(row.ioRead))  W \(Format.bytesPerSecond(row.ioWrite))")
+                }
+            }
+            if !row.ports.isEmpty {
+                Section("Ports") {
+                    Text(row.ports)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                    Button("Copy Ports", systemImage: "doc.on.doc") { Clipboard.copy(row.ports) }
                 }
             }
         }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
+        .monospacedDigit()
     }
 }

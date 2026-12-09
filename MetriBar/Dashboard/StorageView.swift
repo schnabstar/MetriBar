@@ -34,7 +34,7 @@ struct StorageView: View {
 
     private var fileSystemTable: some View {
         Table(fileSystems.sorted(using: fileSystemOrder), sortOrder: $fileSystemOrder) {
-            TableColumn("Mount Point", value: \.mount)
+            TableColumn("Mount Point", value: \.mount).width(min: 120, ideal: 180)
             TableColumn("Device", value: \.device)
             TableColumn("Type", value: \.type).width(min: 50, ideal: 60)
             TableColumn("Used", value: \.used) { Text(Format.bytes($0.used)) }

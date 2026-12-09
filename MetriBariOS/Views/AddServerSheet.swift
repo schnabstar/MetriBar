@@ -1,8 +1,10 @@
 import MetriBarKit
 import SwiftUI
 
+/// The server editor in a sheet, for a new server or an existing one.
 struct AddServerSheet: View {
-    var editingServerID: UUID? = nil
+    var editingServerID: UUID?
+
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -13,15 +15,11 @@ struct AddServerSheet: View {
             )
             .navigationTitle(editingServerID == nil ? "Add Server" : "Edit Server")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if editingServerID != nil {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-            }
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
     }
+}
+
+/// A server whose editor is shown in a sheet.
+struct ServerSheetItem: Identifiable {
+    let id: UUID
 }

@@ -1,51 +1,96 @@
 import MetriBarKit
 import SwiftUI
 
+/// Tabs for servers, alerts and settings; each tab drills down in its own
+/// navigation stack.
 struct IPhoneRootView: View {
     @Environment(AppModel.self) private var model
     @State private var selectedTab: IPhoneTab = .servers
-    @State private var serverPath: [UUID] = []
+    @State private var serverPath: [IPhoneRoute] = []
+    @State private var alertsPath: [IPhoneRoute] = []
 
     enum IPhoneTab: Hashable {
         case servers, alerts, settings
     }
 
     var body: some View {
+        @Bindable var model = model
         TabView(selection: $selectedTab) {
             Tab("Servers", systemImage: "server.rack", value: .servers) {
                 NavigationStack(path: $serverPath) {
                     IPhoneServerListView()
-                        .navigationDestination(for: UUID.self) { serverID in
-                            if let monitor = model.center.monitor(for: serverID) {
-                                IPhoneServerDetailView(monitor: monitor)
-                            } else {
-                                ContentUnavailableView("Server Not Found", systemImage: "server.rack")
-                            }
-                        }
+                        .navigationDestination(for: IPhoneRoute.self) { IPhoneRouteView(route: $0) }
                 }
+                .environment(\.pushRoute, PushRouteAction { serverPath.append($0) })
             }
-            Tab("Alerts", systemImage: "exclamationmark.triangle", value: .alerts) {
-                NavigationStack {
+            Tab("Alerts", systemImage: "bell", value: .alerts) {
+                NavigationStack(path: $alertsPath) {
                     IPhoneAlertsListView()
+                        .navigationDestination(for: IPhoneRoute.self) { IPhoneRouteView(route: $0) }
                 }
+                .environment(\.pushRoute, PushRouteAction { alertsPath.append($0) })
             }
+            .badge(AlertItem.count(in: model))
             Tab("Settings", systemImage: "gear", value: .settings) {
                 NavigationStack {
                     IOSSettingsView()
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: selectedTab)
-        .onChange(of: model.dashboardRequest) { _, _ in
-            if model.dashboardSection == .alerts {
-                selectedTab = .servers
-                if let monitor = model.selectedMonitor {
-                    serverPath = [monitor.id]
-                }
-            } else {
-                selectedTab = .servers
-                serverPath = model.selectedMonitor.map { [$0.id] } ?? []
-            }
+        // The tab bar steps back while reading long lists and charts.
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .sheet(isPresented: $model.isAddingServer) {
+            AddServerSheet()
+        }
+        .onChange(of: model.dashboardRequest) { showRequestedServer() }
+        .onChange(of: model.isShowingSettings) {
+            guard model.isShowingSettings else { return }
+            selectedTab = .settings
+            model.isShowingSettings = false
+        }
+        #if DEBUG
+            .task { await applyDebugLaunch() }
+        #endif
+    }
+
+    /// A widget or a notification asked for a server, maybe for its alerts.
+    private func showRequestedServer() {
+        selectedTab = .servers
+        guard let monitor = model.selectedMonitor else {
+            serverPath = []
+            return
+        }
+        serverPath = [.server(monitor.id)]
+        if model.dashboardSection != .overview {
+            serverPath.append(.section(monitor.id, model.dashboardSection))
         }
     }
+
+    #if DEBUG
+        /// Opens what `-MetriBarTab` and `-MetriBarSection` ask for.
+        private func applyDebugLaunch() async {
+            switch IOSDebugLaunch.tab {
+            case "alerts": selectedTab = .alerts
+            case "settings": selectedTab = .settings
+            default: break
+            }
+            guard let id = model.selectedServerID, let name = IOSDebugLaunch.sectionName else { return }
+            serverPath = [.server(id)]
+            switch name {
+            case "server":
+                break
+            case "process", "container":
+                serverPath.append(.section(id, name == "process" ? .processes : .containers))
+                for _ in 0..<50 {
+                    if let route = IOSDebugLaunch.detailRoute(name, in: model) {
+                        serverPath.append(route)
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+            default:
+                if let section = DashboardSection(rawValue: name) { serverPath.append(.section(id, section)) }
+            }
+        }
+    #endif
 }

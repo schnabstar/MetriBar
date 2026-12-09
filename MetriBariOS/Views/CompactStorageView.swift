@@ -1,6 +1,8 @@
 import MetriBarKit
 import SwiftUI
 
+/// File systems and disk I/O as an inset grouped list, like the storage
+/// pages in Settings.
 struct CompactStorageView: View {
     let monitor: ServerMonitor
 
@@ -8,105 +10,25 @@ struct CompactStorageView: View {
         if monitor.snapshot.fileSystems == nil {
             FeedPlaceholder(monitor: monitor, feed: .storage)
         } else {
-            VStack(spacing: 20) {
-                fileSystemsSection
-                disksSection
-            }
-            .padding()
-        }
-    }
-
-    private var fileSystemsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("File Systems", systemImage: "internaldrive")
-                .font(.headline)
-
-            ForEach(fileSystems) { fs in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(fs.mount)
-                                .font(.subheadline.weight(.semibold))
-                            Text("\(fs.device) (\(fs.type))")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(Format.percent(fs.percent))
-                                .font(.subheadline.weight(.bold).monospacedDigit())
-                                .foregroundStyle(fs.level.color)
-                            Text("\(Format.bytes(fs.used)) / \(Format.bytes(fs.size))")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
+            List {
+                Section("File Systems") {
+                    ForEach(fileSystems) { fileSystem in
+                        FileSystemListRow(fileSystem: fileSystem)
                     }
-
-                    // Progress bar
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(.fill.tertiary)
-                            Capsule()
-                                .fill(fs.level.color)
-                                .frame(width: max(0, min(geo.size.width, geo.size.width * CGFloat(fs.percent / 100.0))))
-                        }
-                    }
-                    .frame(height: 6)
                 }
-                .padding(14)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-        }
-    }
-
-    private var disksSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Disk I/O", systemImage: "externaldrive")
-                .font(.headline)
-
-            if disks.isEmpty {
-                Text("No disk I/O data reported.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(disks) { disk in
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(disk.name)
-                                .font(.subheadline.weight(.semibold))
-                            Spacer()
-                            if disk.latency > 0 {
-                                Text("\(Format.number(disk.latency, fractionDigits: 1)) ms")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        HStack(spacing: 16) {
-                            statItem(label: "Read", value: Format.bytesPerSecond(disk.readBytes))
-                            statItem(label: "Write", value: Format.bytesPerSecond(disk.writeBytes))
-                            statItem(label: "Read IOPS", value: Format.number(disk.readCount, fractionDigits: 0))
-                            statItem(label: "Write IOPS", value: Format.number(disk.writeCount, fractionDigits: 0))
+                if !disks.isEmpty {
+                    Section("Disk I/O") {
+                        ForEach(disks) { disk in
+                            DiskListRow(disk: disk)
                         }
                     }
-                    .padding(14)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
+            .monospacedDigit()
         }
     }
 
-    private func statItem(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-            Text(value)
-                .font(.caption.weight(.medium).monospacedDigit())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
+    /// Fullest first.
     private var fileSystems: [FileSystemRow] {
         guard let collection = monitor.snapshot.fileSystems else { return [] }
         return collection.items.compactMap { item in
@@ -116,6 +38,7 @@ struct CompactStorageView: View {
                 used: item.used ?? 0, size: item.size ?? 0, percent: item.percent ?? 0,
                 level: collection.level("percent", item: mount))
         }
+        .sorted { $0.percent > $1.percent }
     }
 
     private var disks: [DiskRow] {
@@ -126,5 +49,81 @@ struct CompactStorageView: View {
                 readCount: item.readCount ?? 0, writeCount: item.writeCount ?? 0,
                 latency: max(item.readLatency ?? 0, item.writeLatency ?? 0))
         }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+}
+
+private struct FileSystemListRow: View {
+    let fileSystem: FileSystemRow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(fileSystem.mount)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 8)
+                if fileSystem.level >= .warning {
+                    Image(systemName: fileSystem.level.symbolName)
+                        .foregroundStyle(fileSystem.level.color)
+                        .accessibilityLabel(AlertText.level(fileSystem.level))
+                }
+                Text(Format.percent(fileSystem.percent))
+                    .foregroundStyle(.secondary)
+            }
+            UsageBar(fraction: fileSystem.percent / 100, color: fileSystem.level.color)
+            Text(details)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "12 GB of 64 GB · /dev/sda1 (ext4)"
+    private var details: String {
+        let usage = String(localized: "\(Format.bytes(fileSystem.used)) of \(Format.bytes(fileSystem.size))")
+        let device = fileSystem.type.isEmpty ? fileSystem.device : "\(fileSystem.device) (\(fileSystem.type))"
+        return device.isEmpty ? usage : "\(usage) · \(device)"
+    }
+}
+
+private struct DiskListRow: View {
+    let disk: DiskRow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(disk.name)
+                Spacer(minLength: 8)
+                if disk.latency > 0 {
+                    Text(String(localized: "\(Format.number(disk.latency, fractionDigits: 1)) ms latency"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 2) {
+                GridRow {
+                    value(String(localized: "Read"), Format.bytesPerSecond(disk.readBytes))
+                    value(String(localized: "Write"), Format.bytesPerSecond(disk.writeBytes))
+                }
+                GridRow {
+                    value(String(localized: "Read IOPS"), Format.number(disk.readCount, fractionDigits: 1))
+                    value(String(localized: "Write IOPS"), Format.number(disk.writeCount, fractionDigits: 1))
+                }
+            }
+            .font(.footnote)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func value(_ title: String, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title).foregroundStyle(.secondary)
+            Text(value)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

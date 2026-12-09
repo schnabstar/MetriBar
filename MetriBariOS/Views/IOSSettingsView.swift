@@ -1,120 +1,94 @@
 import MetriBarKit
 import SwiftUI
 
+/// The settings tab on iPhone, and the settings sheet on iPad.
 struct IOSSettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @State private var editing: ServerSheetItem?
+    @State private var removal: ServerConfig?
+    /// Its own sheet: on iPad, the settings are a sheet already.
     @State private var showsAddServer = false
 
     var body: some View {
         Form {
             Section("Servers") {
                 ForEach(model.servers) { config in
-                    NavigationLink {
-                        ServerDetailSettingsView(serverID: config.id)
+                    Button {
+                        editing = ServerSheetItem(id: config.id)
                     } label: {
-                        HStack(spacing: 10) {
-                            Circle()
-                                .fill(config.isEnabled ? Color.green : Color.secondary)
-                                .frame(width: 8, height: 8)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(config.displayName)
-                                    .font(.body)
-                                Text(config.url.host ?? config.url.absoluteString)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
+                        ServerSettingsRow(
+                            config: config, health: model.center.monitor(for: config.id)?.health ?? .unknown)
                     }
+                    .foregroundStyle(.primary)
                 }
-                .onDelete { indexSet in
-                    for index in indexSet {
-                        model.remove(model.servers[index].id)
-                    }
+                .onDelete { offsets in
+                    removal = offsets.first.map { model.servers[$0] }
                 }
-
-                Button {
-                    showsAddServer = true
-                } label: {
-                    Label("Add Server…", systemImage: "plus")
-                }
+                .onMove { model.move(fromOffsets: $0, toOffset: $1) }
+                Button("Add Server…", systemImage: "plus") { showsAddServer = true }
             }
 
             Section {
-                Picker("In the background", selection: baseBinding) {
+                Picker("Server list", selection: baseBinding) {
                     ForEach(Preferences.baseIntervalChoices, id: \.self) { seconds in
                         Text("Every \(seconds) seconds").tag(seconds)
                     }
                 }
-                Picker("While active", selection: liveBinding) {
+                Picker("Server page", selection: liveBinding) {
                     ForEach(Preferences.liveIntervalChoices, id: \.self) { seconds in
                         Text(
                             seconds == 1
-                                ? String(localized: "Every second")
-                                : String(localized: "Every \(seconds) seconds")
+                                ? String(localized: "Every second") : String(localized: "Every \(seconds) seconds")
                         )
                         .tag(seconds)
                     }
                 }
             } header: {
-                Text("Refresh Intervals")
+                Text("Refresh")
             } footer: {
-                Text("MetriBar polls your servers directly. It collects no telemetry and sends nothing to anyone.")
+                Text(
+                    "MetriBar asks your servers only while it is open. It collects no data and sends nothing to anyone else."
+                )
             }
 
-            Section("Alerts & Thresholds") {
+            Section {
                 NavigationLink {
                     NotificationSettingsView()
                         .navigationTitle("Notifications")
                 } label: {
-                    Label("Notifications", systemImage: "bell")
+                    Label("Notifications", systemImage: "bell.badge")
                 }
-
                 NavigationLink {
                     ThresholdSettingsView()
-                        .navigationTitle("Threshold Rules")
+                        .navigationTitle("Thresholds")
                 } label: {
-                    Label("Threshold Rules", systemImage: "slider.horizontal.3")
+                    Label("Thresholds", systemImage: "slider.horizontal.3")
                 }
-            }
-
-            Section("Privacy & Permissions") {
                 Button {
                     openURL(LocalNetworkCheck.settingsURL)
                 } label: {
-                    HStack {
-                        Text("Local Network Permission")
-                        Spacer()
-                        Image(systemName: "arrow.up.forward.app")
-                            .foregroundStyle(.secondary)
-                    }
+                    Label("Local Network Access", systemImage: "network")
                 }
+                .foregroundStyle(.primary)
+            } footer: {
+                Text("Local network access lets MetriBar reach servers in your home or office network.")
             }
 
             Section("About") {
-                LabeledContent("App Version", value: AppModel.currentVersion.description)
-                Link(destination: URL(string: "https://github.com/schnabstar/MetriBar")!) {
-                    HStack {
-                        Text("MetriBar on GitHub")
-                        Spacer()
-                        Image(systemName: "arrow.up.forward.app")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Link(destination: URL(string: "https://github.com/schnabstar/MetriBar/issues")!) {
-                    HStack {
-                        Text("Report an Issue")
-                        Spacer()
-                        Image(systemName: "arrow.up.forward.app")
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                LabeledContent("Version", value: AppModel.currentVersion.description)
+                Link("Source Code", destination: AboutLinks.sourceURL)
+                Link("Report a Problem", destination: AboutLinks.issuesURL)
             }
         }
         .navigationTitle("Settings")
         .sheet(isPresented: $showsAddServer) {
             AddServerSheet()
         }
+        .sheet(item: $editing) { item in
+            AddServerSheet(editingServerID: item.id)
+        }
+        .serverRemovalConfirmation($removal)
     }
 
     private var baseBinding: Binding<Int> {
@@ -132,12 +106,30 @@ struct IOSSettingsView: View {
     }
 }
 
-private struct ServerDetailSettingsView: View {
-    let serverID: UUID
-    @Environment(AppModel.self) private var model
+enum AboutLinks {
+    static let sourceURL = URL(string: "https://github.com/schnabstar/MetriBar")!
+    static let issuesURL = URL(string: "https://github.com/schnabstar/MetriBar/issues")!
+}
+
+private struct ServerSettingsRow: View {
+    let config: ServerConfig
+    let health: ServerHealth
 
     var body: some View {
-        ServerEditorView(mode: .edit(serverID))
-            .navigationTitle(model.servers.first(where: { $0.id == serverID })?.displayName ?? "Server")
+        HStack(spacing: 10) {
+            HealthBadge(health: config.isEnabled ? health : .unknown)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(config.displayName)
+                Text(config.url.host() ?? config.url.absoluteString)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 8)
+            if !config.isEnabled {
+                Text("Paused").foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(.rect)
     }
 }

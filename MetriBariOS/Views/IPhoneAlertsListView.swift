@@ -1,113 +1,102 @@
 import MetriBarKit
 import SwiftUI
 
+/// What needs attention on all servers: servers that cannot be read, rules
+/// that fire and ongoing incidents, grouped by server. A row opens the
+/// alerts of its server.
 struct IPhoneAlertsListView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let groups = AlertItem.groups(in: model)
         List {
-            if ongoingAlerts.isEmpty && firingRules.isEmpty {
-                ContentUnavailableView {
-                    Label("All Systems Normal", systemImage: "checkmark.shield")
-                } description: {
-                    Text("No servers report active incidents or threshold violations.")
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
-
-            if !firingRules.isEmpty {
-                Section("Active Threshold Rules") {
-                    ForEach(firingRules, id: \.id) { rule in
-                        HStack(spacing: 12) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .symbolRenderingMode(.multicolor)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(RuleText.summary(rule))
-                                    .font(.subheadline.weight(.medium))
-                                Text(serverName(for: rule.serverID))
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
+            ForEach(groups, id: \.monitor.id) { group in
+                Section {
+                    ForEach(group.items) { item in
+                        NavigationLink(value: IPhoneRoute.section(group.monitor.id, .alerts)) {
+                            AlertItemRow(item: item)
                         }
-                        .padding(.vertical, 2)
                     }
-                }
-            }
-
-            if !ongoingAlerts.isEmpty {
-                Section("Server Incidents") {
-                    ForEach(ongoingAlerts, id: \.uniqueID) { item in
-                        HStack(spacing: 12) {
-                            LevelLabel(level: item.incident.level ?? .warning)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(AlertText.subject(
-                                    plugin: item.incident.plugin,
-                                    field: item.incident.field,
-                                    key: item.incident.key
-                                ))
-                                .font(.subheadline.weight(.medium))
-
-                                HStack(spacing: 6) {
-                                    Text(item.serverName)
-                                    if let begin = item.incident.beginDate {
-                                        Text("•")
-                                        Text(Format.time(begin))
-                                    }
-                                    if let peak = item.incident.higherPeak {
-                                        Text("•")
-                                        Text("Peak: \(AlertText.level(peak))")
-                                    }
-                                }
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(.vertical, 2)
+                } header: {
+                    Label {
+                        Text(group.monitor.displayName)
+                    } icon: {
+                        HealthBadge(health: group.monitor.health)
                     }
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .refreshable { model.center.refreshAll() }
+        .overlay {
+            if groups.isEmpty {
+                ContentUnavailableView {
+                    Label("No Alerts", systemImage: "checkmark.circle")
+                } description: {
+                    Text("Your servers report no problems.")
+                }
+            }
+        }
+        .refreshable { await model.center.refreshedAll() }
         .navigationTitle("Alerts")
     }
+}
 
-    private struct ServerAlertItem {
-        let uniqueID: String
-        let serverName: String
-        let incident: AlertIncident
-    }
+/// One thing that needs attention on a server.
+enum AlertItem: Identifiable, Hashable {
+    case offline
+    case rule(Condition)
+    case incident(index: Int, AlertIncident)
 
-    private var ongoingAlerts: [ServerAlertItem] {
-        var items: [ServerAlertItem] = []
-        for monitor in model.center.monitors {
-            for (idx, incident) in (monitor.snapshot.incidents?.incidents ?? []).enumerated() {
-                if incident.ongoing == true {
-                    items.append(ServerAlertItem(
-                        uniqueID: "\(monitor.id)-\(idx)",
-                        serverName: monitor.displayName,
-                        incident: incident
-                    ))
-                }
-            }
-        }
-        return items
-    }
-
-    private var firingRules: [ThresholdRule] {
-        // Collect rules currently firing
-        model.rules.filter { rule in
-            if let serverID = rule.serverID {
-                return model.center.monitors.first(where: { $0.id == serverID })?.health == .warning ||
-                       model.center.monitors.first(where: { $0.id == serverID })?.health == .critical
-            }
-            return model.center.health == .warning || model.center.health == .critical
+    var id: String {
+        switch self {
+        case .offline: "offline"
+        case .rule(let condition): "rule-\(condition.hashValue)"
+        case .incident(let index, _): "incident-\(index)"
         }
     }
 
-    private func serverName(for id: UUID?) -> String {
-        guard let id else { return String(localized: "All Servers") }
-        return model.servers.first(where: { $0.id == id })?.displayName ?? String(localized: "Unknown Server")
+    static func == (lhs: AlertItem, rhs: AlertItem) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+
+    @MainActor
+    static func groups(in model: AppModel) -> [(monitor: ServerMonitor, items: [AlertItem])] {
+        model.center.monitors.filter(\.config.isEnabled).compactMap { monitor in
+            let items = items(of: monitor)
+            return items.isEmpty ? nil : (monitor, items)
+        }
+    }
+
+    /// The number for the badge of the Alerts tab.
+    @MainActor
+    static func count(in model: AppModel) -> Int {
+        groups(in: model).reduce(0) { $0 + $1.items.count }
+    }
+
+    @MainActor
+    private static func items(of monitor: ServerMonitor) -> [AlertItem] {
+        if monitor.health == .offline { return [.offline] }
+        let rules = monitor.ruleConditions.filter { $0.level >= .warning }.map(AlertItem.rule)
+        let incidents = (monitor.snapshot.incidents?.incidents ?? []).enumerated()
+            .filter { $0.element.ongoing == true }
+            .map { AlertItem.incident(index: $0.offset, $0.element) }
+        return rules + incidents
+    }
+}
+
+private struct AlertItemRow: View {
+    let item: AlertItem
+
+    var body: some View {
+        switch item {
+        case .offline:
+            Label {
+                Text("Cannot be reached")
+            } icon: {
+                Image(systemName: "network.slash").foregroundStyle(.secondary)
+            }
+        case .rule(let condition):
+            RuleConditionRow(condition: condition)
+        case .incident(_, let incident):
+            IncidentRow(incident: incident)
+        }
     }
 }

@@ -1,41 +1,24 @@
 import MetriBarKit
 import SwiftUI
-import UIKit
 
+/// Servers, sections and the selected section in three columns, as in Mail.
+/// The commands of the menu bar (iPadOS 26) and the keyboard come from
+/// `IOSCommands`.
 struct IPadRootView: View {
     @Environment(AppModel.self) private var model
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    @State private var showsAddServer = false
-    @State private var showsSettings = false
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView(columnVisibility: $columnVisibility) {
             serverSidebar
                 .navigationTitle("Servers")
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
-                .safeAreaBar(edge: .bottom) {
-                    HStack {
-                        Button {
-                            showsAddServer = true
-                        } label: {
-                            Label("Add Server", systemImage: "plus")
-                        }
-                        .buttonStyle(.borderless)
-                        .hoverEffect()
-                        .keyboardShortcut("n", modifiers: .command)
-
-                        Spacer()
-
-                        Button {
-                            showsSettings = true
-                        } label: {
-                            Image(systemName: "gear")
-                        }
-                        .buttonStyle(.borderless)
-                        .hoverEffect()
-                        .keyboardShortcut(",", modifiers: .command)
+                .toolbar {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        Button("Settings", systemImage: "gear") { model.isShowingSettings = true }
+                        Button("Add Server", systemImage: "plus") { model.isAddingServer = true }
                     }
-                    .padding(12)
                 }
         } content: {
             if let monitor = model.selectedMonitor {
@@ -43,40 +26,33 @@ struct IPadRootView: View {
                     .navigationTitle(monitor.displayName)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
             } else {
-                ContentUnavailableView("Select a Server", systemImage: "server.rack")
+                ContentUnavailableView("No Server Selected", systemImage: "server.rack")
             }
         } detail: {
             if let monitor = model.selectedMonitor {
-                detailView(monitor: monitor)
-                    .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button("Refresh", systemImage: "arrow.clockwise") {
-                                monitor.refresh()
-                            }
-                            .keyboardShortcut("r", modifiers: .command)
-                            .hoverEffect()
-                        }
-                    }
+                IPadDetailView(monitor: monitor, section: model.dashboardSection)
+                    .id(monitor.id)
             } else {
                 ContentUnavailableView {
-                    Label("No Server Selected", systemImage: "server.rack")
+                    Label("No Servers", systemImage: "server.rack")
                 } description: {
-                    Text("Select a server from the sidebar or add a new one.")
+                    Text("Add a Glances 5 server to see its details here.")
                 } actions: {
-                    Button("Add Server…") { showsAddServer = true }
+                    Button("Add Server…") { model.isAddingServer = true }
+                        .buttonStyle(.borderedProminent)
                     Button("Try with Demo Data") { model.addDemoServer() }
                 }
             }
         }
-        .sheet(isPresented: $showsAddServer) {
+        .sheet(isPresented: $model.isAddingServer) {
             AddServerSheet()
         }
-        .sheet(isPresented: $showsSettings) {
+        .sheet(isPresented: $model.isShowingSettings) {
             NavigationStack {
                 IOSSettingsView()
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showsSettings = false }
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { model.isShowingSettings = false }
                         }
                     }
             }
@@ -86,20 +62,18 @@ struct IPadRootView: View {
     private var serverSidebar: some View {
         List(selection: Bindable(model).selectedServerID) {
             ForEach(model.center.monitors) { monitor in
-                HStack(spacing: 8) {
-                    HealthBadge(health: monitor.config.isEnabled ? monitor.health : .unknown)
+                Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(monitor.displayName)
-                            .font(.body.weight(.medium))
-                            .lineLimit(1)
-                        Text(monitor.config.url.host ?? monitor.config.url.absoluteString)
-                            .font(.caption2)
+                        Text(monitor.config.url.host() ?? monitor.config.url.absoluteString)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
                     }
+                    .lineLimit(1)
+                } icon: {
+                    HealthBadge(health: monitor.config.isEnabled ? monitor.health : .unknown)
                 }
                 .tag(monitor.id)
-                .hoverEffect()
             }
         }
     }
@@ -107,67 +81,78 @@ struct IPadRootView: View {
     private func sectionList(monitor: ServerMonitor) -> some View {
         let selection = Binding<DashboardSection?>(
             get: { model.dashboardSection },
-            set: { newValue in if let newValue { model.dashboardSection = newValue } }
+            set: { if let section = $0 { model.dashboardSection = section } }
         )
         return List(DashboardSection.allCases, selection: selection) { section in
             Label(section.title, systemImage: section.systemImage)
                 .tag(section)
-                .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
-                .hoverEffect()
         }
     }
+}
 
-    @ViewBuilder
-    private func detailView(monitor: ServerMonitor) -> some View {
-        VStack(spacing: 0) {
-            if let problem = connectionProblem(for: monitor) {
-                ProblemBanner(
-                    problem: problem, monitor: monitor,
-                    onShowSettings: {
-                        showsSettings = true
+/// The selected section of a server, titled with the section and the
+/// server below it.
+private struct IPadDetailView: View {
+    let monitor: ServerMonitor
+    let section: DashboardSection
+
+    @State private var editing: ServerSheetItem?
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(monitor.isStale ? 0.5 : 1)
+            .safeAreaBar(edge: .top) {
+                if let problem = monitor.bannerProblem {
+                    ProblemBanner(problem: problem, monitor: monitor) {
+                        editing = ServerSheetItem(id: monitor.id)
                     }
-                )
-                .padding([.horizontal, .top])
-                .padding(.bottom, 8)
+                    .padding([.horizontal, .bottom])
+                }
             }
-
-            // Tables and SensorsView scroll on their own; a Table collapses to zero height inside a ScrollView.
-            switch model.dashboardSection {
-            case .overview:
-                ScrollView { OverviewContent(monitor: monitor).padding() }
-            case .history:
-                ScrollView { HistoryContent(monitor: monitor).padding() }
-            case .sensors:
-                SensorsView(monitor: monitor)
-            case .storage:
-                StorageView(monitor: monitor).padding()
-            case .network:
-                NetworkView(monitor: monitor).padding()
-            case .processes:
-                ProcessesView(monitor: monitor)
-            case .containers:
-                IPadContainersView(monitor: monitor)
-            case .alerts:
-                AlertsView(monitor: monitor).padding()
+            .navigationTitle(section.title)
+            .navigationSubtitle(monitor.displayName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Refresh", systemImage: "arrow.clockwise") { monitor.refresh() }
+                }
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-        .refreshable {
-            monitor.refresh()
-        }
-        .navigationTitle("\(monitor.displayName) – \(model.dashboardSection.title)")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: model.dashboardSection) {
-            await monitor.keepActive(model.dashboardSection.feeds)
-        }
+            .refreshable { await monitor.refreshed() }
+            .sheet(item: $editing) { item in
+                AddServerSheet(editingServerID: item.id)
+            }
+            .focusedSceneValue(\.dashboardMonitor, monitor)
+            .task(id: section) {
+                await monitor.keepActive(section.feeds)
+            }
     }
 
-    private func connectionProblem(for monitor: ServerMonitor) -> ConnectionProblem? {
-        switch monitor.state {
-        case .needsCredentials, .unsupportedVersion: ConnectionProblem(monitor.state)
-        case .failed where monitor.health == .offline: ConnectionProblem(monitor.state)
-        default: nil
+    /// Cards on the grouped background; tables edge to edge.
+    @ViewBuilder
+    private var content: some View {
+        switch section {
+        case .overview:
+            ScrollView { OverviewContent(monitor: monitor) }
+                .background(DashboardCardStyle.background)
+        case .history:
+            HistoryView(monitor: monitor)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DashboardCardStyle.background)
+        case .sensors:
+            SensorsView(monitor: monitor)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DashboardCardStyle.background)
+        case .storage:
+            StorageView(monitor: monitor)
+        case .network:
+            NetworkView(monitor: monitor)
+        case .processes:
+            ProcessesView(monitor: monitor)
+        case .containers:
+            IPadContainersView(monitor: monitor)
+        case .alerts:
+            AlertsView(monitor: monitor)
         }
     }
 }

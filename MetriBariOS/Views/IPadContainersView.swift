@@ -22,7 +22,8 @@ struct IPadContainersView: View {
             } else if monitor.snapshot.containers?.items.isEmpty == true {
                 ContentUnavailableView(
                     "No Containers", systemImage: "shippingbox",
-                    description: Text("Glances reports no containers. Does it have access to the Docker or Podman socket?"))
+                    description: Text(
+                        "Glances reports no containers. Does it have access to the Docker or Podman socket?"))
             } else {
                 table
             }
@@ -31,6 +32,8 @@ struct IPadContainersView: View {
 
     private var table: some View {
         Table(rows, selection: $selection, sortOrder: $sortOrder) {
+            // Image, disk I/O and ports are in the inspector, so the
+            // name keeps its room in portrait.
             TableColumn("Name", value: \.name) { row in
                 Label {
                     Text(row.name)
@@ -38,28 +41,22 @@ struct IPadContainersView: View {
                     Image(systemName: row.symbol).foregroundStyle(row.color).imageScale(.small)
                 }
             }
-            TableColumn("Status", value: \.status).width(min: 60, ideal: 80)
-            TableColumn("Image", value: \.image)
-            TableColumn("CPU", value: \.cpu) { Text($0.cpuText) }
+            .width(min: 140, ideal: 220)
+            TableColumn("Status", value: \.status).width(min: 70, ideal: 90)
+            TableColumn("CPU", value: \.cpu) { Text(Format.percent($0.cpu)) }
                 .width(min: 60, ideal: 80)
                 .alignment(.numeric)
-            TableColumn("Memory", value: \.memory) { Text($0.memoryText) }
-                .width(min: 90, ideal: 130)
+            TableColumn("Memory", value: \.memory) { Text(Format.bytes($0.memory)) }
+                .width(min: 70, ideal: 90)
                 .alignment(.numeric)
             TableColumn("Network", value: \.network) { row in
                 Text(verbatim: "↓ \(Format.bitsPerSecond(row.networkRx)) ↑ \(Format.bitsPerSecond(row.networkTx))")
             }
             .width(min: 120, ideal: 150)
             .alignment(.numeric)
-            TableColumn("Disk I/O", value: \.io) { row in
-                Text(verbatim: "R \(Format.bytesPerSecond(row.ioRead)) W \(Format.bytesPerSecond(row.ioWrite))")
-            }
-            .width(min: 120, ideal: 150)
-            .alignment(.numeric)
             TableColumn("Up", value: \.started) { Text($0.uptimeText) }
                 .width(min: 60, ideal: 70)
                 .alignment(.numeric)
-            TableColumn("Ports", value: \.ports)
         }
         .monospacedDigit()
         .searchable(text: $search, prompt: Text("Name or image"))
@@ -70,14 +67,11 @@ struct IPadContainersView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Toggle(isOn: $runningOnly) {
-                    Label("Running Only", systemImage: "line.3.horizontal.decrease.circle")
-                        .symbolVariant(runningOnly ? .fill : .none)
+                    Label("Running Only", systemImage: "line.3.horizontal.decrease")
                 }
-                .help("Show only running containers")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button("Container Details", systemImage: "sidebar.trailing") { showsInspector.toggle() }
-                    .help("Show or hide the selected container details")
             }
         }
         .onChange(of: selection) { _, value in
@@ -99,34 +93,11 @@ struct IPadContainersView: View {
     @ViewBuilder
     private var inspector: some View {
         if let selection, let row = rows.first(where: { $0.id == selection }) {
-            Form {
-                Section("Container") {
-                    LabeledContent("Name", value: row.name)
-                    LabeledContent("Status", value: row.status.capitalized)
-                    LabeledContent("Image", value: row.image.isEmpty ? "–" : row.image)
-                    LabeledContent("Uptime", value: row.uptimeText)
-                }
-                Section("Resources") {
-                    LabeledContent("CPU", value: row.cpuText)
-                    LabeledContent("Memory", value: row.memoryText)
-                    LabeledContent("Network I/O") {
-                        Text(verbatim: "↓ \(Format.bitsPerSecond(row.networkRx))  ↑ \(Format.bitsPerSecond(row.networkTx))")
-                    }
-                    LabeledContent("Disk I/O") {
-                        Text(verbatim: "R \(Format.bytesPerSecond(row.ioRead))  W \(Format.bytesPerSecond(row.ioWrite))")
-                    }
-                }
-                if !row.ports.isEmpty {
-                    Section("Port Mappings") {
-                        Text(row.ports).font(.caption.monospaced()).textSelection(.enabled)
-                        Button("Copy Ports", systemImage: "doc.on.doc") { Clipboard.copy(row.ports) }
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .monospacedDigit()
+            ContainerDetailForm(row: row)
         } else {
-            ContentUnavailableView("No Container Selected", systemImage: "shippingbox")
+            ContentUnavailableView(
+                "No Container Selected", systemImage: "shippingbox",
+                description: Text("Select a container to see its details."))
         }
     }
 }

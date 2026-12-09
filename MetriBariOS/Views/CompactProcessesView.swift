@@ -1,20 +1,25 @@
 import MetriBarKit
 import SwiftUI
 
+/// The processes the server reports, searchable and sortable; a row opens
+/// the process.
 struct CompactProcessesView: View {
     let monitor: ServerMonitor
 
     @State private var search = ""
-    @State private var sortMetric: SortMetric = .cpu
-    @State private var selectedProcess: SelectedProcess?
+    @State private var order: Order = .cpu
 
-    enum SortMetric: String, CaseIterable, Identifiable {
-        case cpu = "CPU"
-        case memory = "Memory"
-        case name = "Name"
-        case pid = "PID"
+    enum Order: CaseIterable {
+        case cpu, memory, name, pid
 
-        var id: Self { self }
+        var title: String {
+            switch self {
+            case .cpu: String(localized: "CPU")
+            case .memory: String(localized: "Memory")
+            case .name: String(localized: "Name")
+            case .pid: String(localized: "PID")
+            }
+        }
     }
 
     var body: some View {
@@ -23,148 +28,152 @@ struct CompactProcessesView: View {
         } else if monitor.snapshot.processes == nil {
             FeedPlaceholder(monitor: monitor, feed: .processes)
         } else {
-            VStack(spacing: 0) {
-                HStack {
-                    Text(summaryText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Menu {
-                        Picker("Sort by", selection: $sortMetric) {
-                            ForEach(SortMetric.allCases) { metric in
-                                Label(metric.rawValue, systemImage: sortIcon(for: metric)).tag(metric)
-                            }
+            List {
+                Section {
+                    ForEach(rows) { row in
+                        NavigationLink(value: IPhoneRoute.process(monitor.id, pid: row.pid)) {
+                            ProcessListRow(row: row)
                         }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("Sort: \(sortMetric.rawValue)")
-                            Image(systemName: "chevron.up.chevron.down")
-                        }
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.fill.tertiary, in: Capsule())
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-
-                List {
-                    ForEach(Array(filteredProcesses.enumerated()), id: \.offset) { item in
-                        let process = item.element
-                        Button {
-                            selectedProcess = SelectedProcess(process: process)
-                        } label: {
-                            ProcessListRow(process: process)
-                        }
-                        .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Show Details", systemImage: "info.circle") {
-                                selectedProcess = SelectedProcess(process: process)
-                            }
-                            Divider()
-                            if let name = process.name {
-                                Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(name) }
-                            }
-                            if let pid = process.pid {
-                                Button("Copy PID", systemImage: "number") { Clipboard.copy(String(pid)) }
-                            }
+                            Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(row.name) }
+                            Button("Copy PID", systemImage: "number") { Clipboard.copy(String(row.pid)) }
+                        }
+                    }
+                } header: {
+                    if let summary {
+                        Text(summary)
+                    }
+                }
+            }
+            .monospacedDigit()
+            .searchable(text: $search, prompt: Text("Name or user"))
+            .overlay {
+                if rows.isEmpty, !search.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu("Sort By", systemImage: "arrow.up.arrow.down") {
+                        Picker("Sort By", selection: $order) {
+                            ForEach(Order.allCases, id: \.self) { Text($0.title).tag($0) }
                         }
                     }
                 }
-                .listStyle(.plain)
-                .searchable(text: $search, prompt: Text("Search name or user"))
-            }
-            .sheet(item: $selectedProcess) { process in
-                ProcessInspectorSheet(process: process.process)
             }
         }
     }
 
-    private var summaryText: String {
-        let count = monitor.snapshot.processes?.count ?? 0
-        let total = monitor.snapshot.processCount?.total ?? count
-        return "Showing \(count) of \(total) processes"
+    /// "Top 50 of 405 processes"
+    private var summary: String? {
+        guard let processes = monitor.snapshot.processes else { return nil }
+        let total = monitor.snapshot.processCount?.total ?? processes.count
+        return String(localized: "Top \(processes.count) of \(total) processes")
     }
 
-    private var filteredProcesses: [ProcessEntry] {
-        let all = monitor.snapshot.processes ?? []
-        let filtered = search.isEmpty ? all : all.filter {
-            ($0.name?.localizedCaseInsensitiveContains(search) ?? false) ||
-            ($0.username?.localizedCaseInsensitiveContains(search) ?? false)
-        }
-        return filtered.sorted { p1, p2 in
-            switch sortMetric {
-            case .cpu:
-                return (p1.cpuPercent ?? 0) > (p2.cpuPercent ?? 0)
-            case .memory:
-                return (p1.memoryPercent ?? 0) > (p2.memoryPercent ?? 0)
-            case .name:
-                return (p1.name ?? "").localizedCaseInsensitiveCompare(p2.name ?? "") == .orderedAscending
-            case .pid:
-                return (p1.pid ?? 0) < (p2.pid ?? 0)
+    private var rows: [ProcessRow] {
+        let all = (monitor.snapshot.processes ?? []).compactMap(ProcessRow.init)
+        let filtered =
+            search.isEmpty
+            ? all
+            : all.filter {
+                $0.name.localizedCaseInsensitiveContains(search) || $0.user.localizedCaseInsensitiveContains(search)
             }
-        }
-    }
-
-    private func sortIcon(for metric: SortMetric) -> String {
-        switch metric {
-        case .cpu: "cpu"
-        case .memory: "memorychip"
-        case .name: "textformat"
-        case .pid: "number"
+        return filtered.sorted { lhs, rhs in
+            switch order {
+            case .cpu: lhs.cpu > rhs.cpu
+            case .memory: lhs.resident > rhs.resident
+            case .name: lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            case .pid: lhs.pid < rhs.pid
+            }
         }
     }
 }
 
 private struct ProcessListRow: View {
-    let process: ProcessEntry
+    let row: ProcessRow
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(process.name ?? "–")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name)
                     .lineLimit(1)
-                HStack(spacing: 6) {
-                    Text("PID \(process.pid.map(String.init) ?? "–")")
-                    Text("•")
-                    Text(process.username ?? "–")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                Text("PID \(String(row.pid)) · \(row.user)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-
             Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 4) {
-                // CPU badge
-                let cpu = process.cpuPercent ?? 0
-                Text(Format.percent(cpu))
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(cpuBadgeColor(cpu).opacity(0.15), in: Capsule())
-                    .foregroundStyle(cpuBadgeColor(cpu))
-
-                Text(Format.bytes(process.memoryInfo?.rss))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Format.percent(row.cpu))
+                Text(Format.bytes(row.resident))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-    }
-
-    private func cpuBadgeColor(_ cpu: Double) -> Color {
-        if cpu >= 70 { return .red }
-        if cpu >= 30 { return .orange }
-        return .primary
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.name)
+        .accessibilityValue(
+            String(localized: "CPU \(Format.percent(row.cpu)), Memory \(Format.bytes(row.resident))"))
     }
 }
 
-private struct SelectedProcess: Identifiable {
-    let id = UUID()
-    let process: ProcessEntry
+/// One process, looked up in every new answer of the server.
+struct ProcessDetailView: View {
+    let monitor: ServerMonitor
+    let pid: Int
+
+    @State private var showsCommandLine = false
+
+    var body: some View {
+        Group {
+            if let process = monitor.snapshot.processes?.first(where: { $0.pid == pid }) {
+                form(process)
+            } else {
+                ContentUnavailableView(
+                    "Process Not Listed", systemImage: "list.bullet.rectangle",
+                    description: Text("The process has ended or is no longer among the top processes of the server."))
+            }
+        }
+        .navigationTitle(monitor.snapshot.processes?.first(where: { $0.pid == pid })?.name ?? String(pid))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await monitor.keepActive(DashboardSection.processes.feeds) }
+    }
+
+    private func form(_ process: ProcessEntry) -> some View {
+        Form {
+            Section {
+                LabeledContent("PID", value: process.pid.map(String.init) ?? Format.placeholder)
+                LabeledContent("User", value: process.username ?? Format.placeholder)
+                LabeledContent("Status", value: process.status ?? Format.placeholder)
+                LabeledContent("Threads", value: process.numThreads.map(String.init) ?? Format.placeholder)
+                LabeledContent("Nice", value: process.nice.map(String.init) ?? Format.placeholder)
+            }
+            Section("Usage") {
+                LabeledContent("CPU", value: Format.percent(process.cpuPercent))
+                LabeledContent("Memory", value: Format.percent(process.memoryPercent))
+                LabeledContent("Resident", value: Format.bytes(process.memoryInfo?.rss))
+                LabeledContent("Virtual", value: Format.bytes(process.memoryInfo?.vms))
+            }
+            Section {
+                if showsCommandLine {
+                    let commandLine = (process.cmdline ?? []).joined(separator: " ")
+                    Text(commandLine.isEmpty ? Format.placeholder : commandLine)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                    Button("Copy Command Line", systemImage: "doc.on.doc") { Clipboard.copy(commandLine) }
+                } else {
+                    // Arguments can contain secrets such as tokens.
+                    Button("Show Command Line") { showsCommandLine = true }
+                }
+            } header: {
+                Text("Command Line")
+            } footer: {
+                if !showsCommandLine {
+                    Text("May contain passwords or tokens passed as arguments.")
+                }
+            }
+        }
+        .monospacedDigit()
+    }
 }

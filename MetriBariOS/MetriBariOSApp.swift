@@ -7,16 +7,24 @@ struct MetriBariOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        _model = State(initialValue: AppModel())
+        #if DEBUG
+            let model = IOSDebugLaunch.makeModel() ?? AppModel()
+        #else
+            let model = AppModel()
+        #endif
+        _model = State(initialValue: model)
     }
 
     var body: some Scene {
         WindowGroup {
-            AdaptiveRootView()
+            root
                 .environment(model)
                 .onOpenURL { url in
                     model.open(url)
                 }
+        }
+        .commands {
+            IOSCommands(model: model)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -28,5 +36,18 @@ struct MetriBariOSApp: App {
                 break
             }
         }
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        #if DEBUG
+            if let screen = IOSDebugLaunch.screen {
+                IOSDebugScreen(name: screen)
+            } else {
+                AdaptiveRootView()
+            }
+        #else
+            AdaptiveRootView()
+        #endif
     }
 }

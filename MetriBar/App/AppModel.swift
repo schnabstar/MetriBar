@@ -37,6 +37,8 @@ final class AppModel {
     var settingsTab: SettingsTab = .servers
     var editingServerID: UUID?
     var isAddingServer = false
+    /// iPhone and iPad: a menu command asked for the settings.
+    var isShowingSettings = false
 
     /// Section shown in the dashboard window.
     var dashboardSection: DashboardSection = .overview
