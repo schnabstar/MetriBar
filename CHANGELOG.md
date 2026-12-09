@@ -14,9 +14,21 @@ Tested against the released Glances 5.0.0.
 - The load history chart shows 1 and 15 minutes: Glances 5.0 keeps no history of the 5-minute load.
 - Alerts show the highest level of an incident next to its current one. Glances 5.0 reports the current level of an ongoing incident, so a critical alert that has calmed down to a warning shows both.
 - The setup guide uses the Glances 5.0 release (`pip install glances`, Docker tag `latest`) instead of the beta builds.
+- The iPhone app follows the iOS 26 design: a server's page shows its overview and a list of its sections, which open as native lists; processes and containers open their own page. Section titles show the server below them.
+- The app icon is a layered Liquid Glass icon from Icon Composer, with dark, clear and tinted variants on Mac, iPhone and iPad.
+- The Alerts tab on iPhone groups what needs attention by server, including your rules that fire and servers that cannot be reached, and shows a badge.
+- On iPad, the menu bar lists New Server, Settings, the sections and Refresh with their keyboard shortcuts. On the Mac, the View menu adds Show Sidebar and Show Process Details (⌥⌘I).
+- Widgets keep their status symbols and gauges visible in the tinted and clear styles.
 
 ### Fixed
 
+- On iPhone and iPad, new and edited rules can be saved: the editor sheet had no Cancel and Add buttons. Editing a server saves with the checkmark in the navigation bar instead of a separate bar at the bottom.
+- The iPhone and iPad app has an app icon.
+- The overview gauges fit on an iPhone, and gauges and numbers grow with larger text sizes.
+- Cards on iPad are visible in light mode.
+- The URL field on iPhone and iPad no longer capitalizes the first letter, and form fields show their labels.
+- The iPhone and iPad app is translated into German completely.
+- Removing a server on iPhone asks first, as on the Mac.
 - A server with the process plugins turned off no longer makes the overview fail (quick look and swap were missing); the Processes section says that the plugin is not active.
 - A server that keeps no history (`history_size=0` or `--disable-history`) shows a hint in the History section and the trend card instead of an error.
 
