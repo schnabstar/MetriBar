@@ -39,10 +39,8 @@ ln -s /Applications "$staging/Applications"
 cp "$root/Resources/DiskImage/background.tiff" "$staging/.background/background.tiff"
 
 # The volume icon shows in the Finder sidebar, the Desktop and Get Info.
-iconset="$work/AppIcon.iconset"
-cp -R "$root/Resources/Assets.xcassets/AppIcon.appiconset" "$iconset"
-rm -f "$iconset/Contents.json"
-iconutil -c icns "$iconset" -o "$work/VolumeIcon.icns"
+# Xcode renders it from Resources/AppIcon.icon into the app.
+cp "$app/Contents/Resources/AppIcon.icns" "$work/VolumeIcon.icns"
 
 rw="$work/rw.dmg"
 hdiutil create -volname "$volume" -srcfolder "$staging" -fs HFS+ -format UDRW -ov "$rw" -quiet

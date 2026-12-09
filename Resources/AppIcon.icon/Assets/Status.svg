@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The status light of each unit. -->
+  <circle cx="263.6" cy="305.6" r="24.0" fill="#FFFFFF"/>
+  <circle cx="263.6" cy="512.0" r="24.0" fill="#FFFFFF"/>
+  <circle cx="263.6" cy="718.4" r="24.0" fill="#FFFFFF"/>
+</svg>

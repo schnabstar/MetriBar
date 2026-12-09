@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Three rack units, centered on the canvas. -->
+  <rect x="176.0" y="226.4" width="672.0" height="158.4" rx="40.8" fill="#FFFFFF"/>
+  <rect x="176.0" y="432.8" width="672.0" height="158.4" rx="40.8" fill="#FFFFFF"/>
+  <rect x="176.0" y="639.2" width="672.0" height="158.4" rx="40.8" fill="#FFFFFF"/>
+</svg>
