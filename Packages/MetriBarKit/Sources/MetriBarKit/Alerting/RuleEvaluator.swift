@@ -20,6 +20,8 @@ public struct RuleEvaluator: Sendable {
     private struct State {
         var since: Date?
         var firing = false
+        /// The alias or label of the item, for the time its feed fails.
+        var name: String?
     }
 
     private var states: [Key: State] = [:]
@@ -59,7 +61,8 @@ public struct RuleEvaluator: Sendable {
                     if states[key]?.firing != true { states[key]?.since = nil }
                     let level: Level = states[key]?.firing == true ? rule.severity.level : .ok
                     conditions.append(
-                        Condition(.rule, item: Self.itemKey(key), level: level, rule: detail(key.item)))
+                        Condition(
+                            .rule, item: Self.itemKey(key), level: level, rule: detail(states[key]?.name ?? key.item)))
                 }
                 continue
             }
@@ -77,6 +80,7 @@ public struct RuleEvaluator: Sendable {
                 } else {
                     state.since = nil
                 }
+                state.name = reading.name
                 states[key] = state
                 conditions.append(
                     Condition(

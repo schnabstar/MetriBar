@@ -146,6 +146,21 @@ struct RuleEvaluatorTests {
         #expect(levels(&evaluator, [rule], snapshot(disks: ["/a": 10]), at: 1110) == [.ok])
     }
 
+    @Test func outdatedFeedsKeepTheAliasOfTheItem() throws {
+        let rule = ThresholdRule(metric: RuleMetric(.disk), limit: 80)
+        var snapshot = ServerSnapshot()
+        snapshot.fileSystems = ItemCollection(items: [
+            try JSONDecoder().decode(
+                FileSystem.self, from: Data(#"{"mnt_point":"/mnt/a","alias":"Backup","percent":90}"#.utf8))
+        ])
+        var evaluator = RuleEvaluator()
+        for unavailable in [[], [Feed.storage]] {
+            let conditions = evaluator.evaluate(
+                rules: [rule], snapshot: snapshot, unavailable: Set(unavailable), now: start)
+            #expect(conditions.map(\.rule?.itemName) == ["Backup"])
+        }
+    }
+
     @Test func otherFeedsAreNotAffectedByAnOutdatedOne() {
         let rules = [
             ThresholdRule(metric: RuleMetric(.cpu), limit: 90),
