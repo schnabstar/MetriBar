@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-23
+
+Requires macOS 26 or later and a server running Glances 5.
+
 ### Added
 
 - **Storage health:** RAID arrays with missing disks, the SMART values of the drives and the folders Glances watches, in the storage section.
