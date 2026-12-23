@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Storage health:** RAID arrays with missing disks, the SMART values of the drives and the folders Glances watches, in the storage section.
+- **Virtual machines and port checks** have their own sections. They appear only if the server has such data; the setup guide says which plugins are off by default.
+- **Processor card** in the overview: every core and the time spent waiting for disks.
+- **History** for file systems, disk I/O, containers and GPUs, the I/O wait in the CPU chart, and a time range (15 minutes to the entire history).
+- **Menu bar window:** the active alerts with their start and the processes Glances saw at the top, and the fullest disk.
+- **Container details** in an inspector on the Mac, as on the iPad (⌥⌘I).
+- **Several windows on the iPad,** each with its own server and section.
+- **Background refresh on iPhone and iPad:** with notifications or a widget, MetriBar looks at the servers now and then while it is not on screen. The system decides when, so a problem can be reported late.
+
+### Changed
+
+- The open alerts of Glances count for the status of a server and for notifications, so a full file system, a degraded RAID array or a full swap changes the menu bar icon.
+- Sensors and GPUs follow the levels from `glances.conf` instead of the hardware limits.
+- Interfaces, disks and file systems show the alias from `glances.conf`.
+- Link speeds are shown in bits per second, for example 10 Gbit/s.
+- Narrow tables on the iPad leave out columns instead of cutting off numbers, and the columns of the containers table are in a new order.
+
+### Fixed
+
+- A server with a plugin turned off in Glances, such as `load`, was shown as offline. Only the parts that need the plugin are left out now.
+- The network rates of containers were eight times too low.
+- The memory of a container included the file cache.
+- The network sum in the menu bar and in rules counted the traffic of containers, bridges and tunnels several times.
+- A stopped container with a health check was shown as running and unhealthy, and warned for good.
+- After a restart of Glances, a new version or changed plugins were only noticed when MetriBar was restarted.
+
 ## [0.13.1] - 2026-12-09
 
 Requires macOS 26 or later and a server running Glances 5.

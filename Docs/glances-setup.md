@@ -145,6 +145,16 @@ MetriBar's history charts show the values Glances keeps in memory: the last `his
 
 The process list needs the `processlist` and `processcount` plugins. If they are turned off (`[processlist] disable=True`), MetriBar shows the rest and says that the plugin is not active.
 
+## More plugins
+
+MetriBar shows what Glances publishes and leaves out the rest. Some plugins need a setting or a package:
+
+- The `glances.conf` that comes with Glances turns `vms`, `raid` and `smart` off. Set `disable=False` in their sections to see virtual machines, RAID arrays and SMART values.
+- **Port checks** (`ports`) and **watched folders** (`folders`) show the hosts and folders you list in `glances.conf`.
+- **SMART values** (`smart`) also need the Python package `pySMART`, `smartmontools` and root rights; **RAID arrays** (`raid`) need `pymdstat`, on Linux only.
+
+After a restart of Glances, MetriBar notices the change within a minute.
+
 ## Exposing Glances safely
 
 Glances is meant for your local network. Do not expose it to the internet without HTTPS, a password and a firewall; use a VPN such as WireGuard or Tailscale to reach it from outside. See [security.md](security.md).

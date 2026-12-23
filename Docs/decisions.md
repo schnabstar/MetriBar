@@ -2,6 +2,25 @@
 
 A running log of technical decisions and of what we learned from real Glances 5 servers. Newest entries first.
 
+## 2026-12-23 – Review against Glances 5.0.0
+
+A check of every endpoint against the source and a running Glances 5.0.0, also with plugins turned off and with thresholds that are always exceeded. RAID, SMART, virtual machines and Docker values come from the source and from simulated devices, not from real hardware.
+
+- **Feeds ask only for published plugins.** A disabled plugin is missing in `/api/5/pluginslist` and answers 404. One 404 used to fail the whole feed, and a failed `core` feed means offline. The list is read again every minute: a restart of Glances takes a second or two, so usually no request fails.
+- **Open incidents count for the status.** They are the only source that covers every plugin (file systems, RAID, swap, folders), and they are cheap to fetch in the background. This replaces the rule from 2026-11-03 that file systems do not change the icon. Port checks and SMART raise no incidents in Glances, so MetriBar shows their state but does not warn.
+- **Timing:** Glances opens an incident after three refreshes and five seconds, and reads file systems every 30 s. A full disk shows up about 90 s after Glances started.
+- **Network sum without virtual interfaces** (`NetworkInterface.isVirtual`: `veth`, `docker`, `br-`, tunnels and so on), because their traffic also passes a physical one. If there are only virtual interfaces, as inside a container, they count.
+- **Container rates are bytes per second.** The descriptions in Glances say bits; its engines report bytes.
+- **Loose types:** RAID sends disk counts as strings, folders their limits (in MB). `LooseNumber` and `LooseText` accept both.
+- **Sections depend on the server** (`DashboardSection.available(in:)`). Shortcuts are fixed, so ⌘1–⌘8 keep their meaning; port checks have ⌘9, virtual machines ⌘0.
+- **History ranges** are offered only as far as the history reaches. Glances keeps a number of values, not a time, so plugins it reads less often reach further back.
+- **One containers view** for Mac and iPad with an inspector. The menu command is now Show/Hide Details, for processes and containers.
+- **iPad tables** measure their width (`measuresTableWidth`): below 700 pt they leave out columns that the inspector or a wider window shows.
+- **iPad windows:** `WindowState` holds what belongs to a window (server, section, open sheets). `AppModel.selectedServerID` is the last one chosen and only the start value of a new window; a window fixes its server when it appears, otherwise it would follow the others. Requests from widgets go to the window that opens the URL, those from notifications to the active one. Menu commands use the focused `WindowState`.
+- **Background refresh (iOS):** `BGAppRefreshTask`, requested when the app leaves the screen and only with notifications or a widget. The system ends it after about 30 s, so the hold time is limited to 10 s: poll once, and if something is new, once more. Servers that do not answer are not reported, because a device on the way often cannot reach the servers at home. The state of the evaluator is saved (`alertState` in UserDefaults), because the system ends the app in the background; without it, every run would report the same problem again.
+- **Not done:** a push service that would report problems at once. It would need a server that knows the user's servers.
+- **Checking in the app (DEBUG only):** `-MetriBarFakeBackgroundRefresh 1` runs the background refresh when the app leaves the screen; `BGTaskScheduler` does not work on the simulator. `-MetriBarSnapshots 1` also writes `popover-alerts.png`.
+
 ## 2026-12-09 – Dashboard closed again after a widget click
 
 A click on a widget opened the dashboard for a moment and closed it again. `openDashboard` ran its action through `dismissingMenuBarWindow`, which remembered the key window as "the menu bar window" and closed it afterwards. For a request from outside, from a widget, the control or a notification, the key window was the dashboard itself: SwiftUI brings up the window scene for the `metribar:` event, or the dashboard was already open.

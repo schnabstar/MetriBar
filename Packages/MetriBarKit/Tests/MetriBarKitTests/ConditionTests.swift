@@ -39,6 +39,16 @@ struct ConditionTests {
         #expect(!sensors.contains("pwmfan 0"))
     }
 
+    @Test func findsTheFullestFileSystem() throws {
+        var fileSystems = try #require(try snapshot().fileSystems)
+        #expect(fileSystems.fullest?.percent == fileSystems.items.compactMap(\.percent).max())
+        // One without a usable value does not win.
+        fileSystems.items[0].percent = nil
+        #expect(fileSystems.fullest?.percent != nil)
+        fileSystems.items = []
+        #expect(fileSystems.fullest == nil)
+    }
+
     @Test func missingFeedsGiveNoConditions() {
         #expect(ServerSnapshot().conditions.isEmpty)
     }

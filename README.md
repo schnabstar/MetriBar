@@ -15,20 +15,21 @@ No agent to install, no cloud, no account, no telemetry. An optional update chec
 ## Features
 
 - **Menu bar:** one icon for the combined status of all servers; its shape changes on warnings, critical values or when a server is offline. Optionally shows up to three values of a server next to it (CPU, memory, swap, load, highest temperature, fullest disk, network download or upload, containers with problems), with symbols, words or numbers only, optionally with a trend line, and optionally only while something is wrong.
-- **Popover:** CPU, memory, load, uptime and containers of the selected server, with a server switcher. When a server cannot be read, MetriBar explains why and offers the fix.
-- **Dashboard window** with the sections of every server in the sidebar (⌘1–⌘8):
-  - Overview with usage rings, trend, network, sensors (temperatures, fans), storage, containers, system information and active alerts
-  - History charts (CPU, memory, load, network) from the history Glances keeps
-  - File systems and disk I/O
-  - Network interfaces
+- **Popover:** CPU, memory, the fullest disk, load, uptime, active alerts and containers of the selected server, with a server switcher. When a server cannot be read, MetriBar explains why and offers the fix.
+- **Dashboard window** with the sections of every server in the sidebar (⌘1–⌘0):
+  - Overview with usage rings, trend, processor cores, network, sensors (temperatures, fans), storage, containers, system information and active alerts
+  - History charts (CPU, memory, load, network, disks, containers, GPU) from the history Glances keeps, with a selectable time range
+  - File systems, disk I/O, RAID arrays, SMART values and watched folders
+  - Network interfaces and port checks
   - Sensors and GPU
   - Processes with search, sorting and an inspector; command lines only on request
-  - Containers with CPU and memory limits, network, I/O, uptime and ports
+  - Containers with CPU and memory limits, network, I/O, uptime and ports, and an inspector
+  - Virtual machines
   - Glances alerts and incidents, with the current and the highest level of each incident
-- **iPhone and iPad app** (iOS 26): on iPhone, tabs for servers, alerts and settings; a server opens its overview and its sections as native lists, with a page for every process and container. On iPad, a split view with sortable tables, inspectors and menu bar commands with keyboard shortcuts.
+- **iPhone and iPad app** (iOS 26): on iPhone, tabs for servers, alerts and settings; a server opens its overview and its sections as native lists, with a page for every process and container. On iPad, a split view with sortable tables, inspectors, several windows and menu bar commands with keyboard shortcuts.
 - **Your own thresholds:** rules such as "CPU above 90 % for 5 minutes" or "a disk above 85 %" for one server or all, for CPU, memory, swap, load, disks, temperatures and network throughput, with a hold time and a hysteresis. A rule that fires changes the status icon like a warning from Glances and is reported by notifications. Rules only change what MetriBar shows; nothing changes on your servers.
-- **Notifications** (off by default): a macOS or iOS notification when a value reaches warning or critical, a container becomes unhealthy, or a server cannot be reached, with a hold time against short spikes, quiet hours and a switch per server. They are created on your device; nothing is sent anywhere.
-- **Widgets and a control** (iOS 26 and macOS 26): Home Screen widgets for one server or all servers, Lock Screen widgets for a server, and a control for Control Center. On Mac the control is also available in the menu bar. Add them from the widget gallery; MetriBar has to be running to keep them current.
+- **Notifications** (off by default): a macOS or iOS notification when a value reaches warning or critical, a container becomes unhealthy, or a server cannot be reached, with a hold time against short spikes, quiet hours and a switch per server. They are created on your device; nothing is sent anywhere. On iPhone and iPad, the system lets MetriBar look at the servers only now and then while it is not open, so a problem can be reported late, and an unreachable server only while the app is open.
+- **Widgets and a control** (iOS 26 and macOS 26): Home Screen widgets for one server or all servers, Lock Screen widgets for a server, and a control for Control Center. On Mac the control is also available in the menu bar. Add them from the widget gallery; On the Mac, MetriBar has to be running to keep them current; on iPhone and iPad, it updates them while it is open and now and then in the background.
 - **Multiple servers**, each polled independently. Only the data that is visible is fetched.
 - **Secure by default:** passwords in the Keychain, TLS validation with optional pinning of self-signed certificates, warnings for passwords over plain HTTP, strictly read-only access.
 - **Helpful diagnostics:** a step-by-step connection test, detection of a missing local network permission, and copyable diagnostic details without secrets.
