@@ -7,13 +7,17 @@ struct CompactStorageView: View {
     let monitor: ServerMonitor
 
     var body: some View {
-        if monitor.snapshot.fileSystems == nil {
+        if monitor.snapshot.lacksPlugin("fs"), monitor.snapshot.lacksPlugin("diskio") {
+            PluginNotActiveView(plugin: "fs", systemImage: "internaldrive")
+        } else if !monitor.snapshot.hasLoaded(.storage) {
             FeedPlaceholder(monitor: monitor, feed: .storage)
         } else {
             List {
-                Section("File Systems") {
-                    ForEach(fileSystems) { fileSystem in
-                        FileSystemListRow(fileSystem: fileSystem)
+                if !fileSystems.isEmpty {
+                    Section("File Systems") {
+                        ForEach(fileSystems) { fileSystem in
+                            FileSystemListRow(fileSystem: fileSystem)
+                        }
                     }
                 }
                 if !disks.isEmpty {

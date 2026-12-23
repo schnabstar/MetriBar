@@ -7,7 +7,9 @@ struct CompactNetworkView: View {
     let monitor: ServerMonitor
 
     var body: some View {
-        if monitor.snapshot.network == nil {
+        if monitor.snapshot.lacksPlugin("network") {
+            PluginNotActiveView(plugin: "network", systemImage: "network")
+        } else if monitor.snapshot.network == nil {
             FeedPlaceholder(monitor: monitor, feed: .network)
         } else if interfaces.isEmpty {
             ContentUnavailableView(

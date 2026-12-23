@@ -8,7 +8,7 @@ struct HistoryView: View {
     var body: some View {
         if !monitor.snapshot.keepsHistory {
             NoHistoryView()
-        } else if monitor.snapshot.history.cpu == nil {
+        } else if !monitor.snapshot.hasLoaded(.history) {
             FeedPlaceholder(monitor: monitor, feed: .history)
         } else {
             ScrollView {
@@ -45,29 +45,36 @@ struct HistoryContent: View {
         }
     }
 
+    /// One card per plugin the server publishes.
     private var charts: some View {
         VStack(spacing: 16) {
-            DashboardCard(title: String(localized: "CPU"), systemImage: "cpu") {
-                HistoryChart(
-                    title: String(localized: "CPU"), unit: .percent,
-                    series: [
-                        (String(localized: "User"), history.cpu?.points("user") ?? []),
-                        (String(localized: "System"), history.cpu?.points("system") ?? []),
-                    ], stacked: true)
+            if let cpu = history.cpu {
+                DashboardCard(title: String(localized: "CPU"), systemImage: "cpu") {
+                    HistoryChart(
+                        title: String(localized: "CPU"), unit: .percent,
+                        series: [
+                            (String(localized: "User"), cpu.points("user")),
+                            (String(localized: "System"), cpu.points("system")),
+                        ], stacked: true)
+                }
             }
-            DashboardCard(title: String(localized: "Memory"), systemImage: "memorychip") {
-                HistoryChart(
-                    title: String(localized: "Memory"), unit: .percent,
-                    series: [(String(localized: "Used"), history.memory?.points("percent") ?? [])])
+            if let memory = history.memory {
+                DashboardCard(title: String(localized: "Memory"), systemImage: "memorychip") {
+                    HistoryChart(
+                        title: String(localized: "Memory"), unit: .percent,
+                        series: [(String(localized: "Used"), memory.points("percent"))])
+                }
             }
-            DashboardCard(title: String(localized: "Load"), systemImage: "gauge.with.dots.needle.33percent") {
-                HistoryChart(
-                    title: String(localized: "Load"), unit: .number,
-                    series: [
-                        // Glances 5.0.0 keeps no history of the 5 minute load.
-                        (String(localized: "1 min"), history.load?.points("min1") ?? []),
-                        (String(localized: "15 min"), history.load?.points("min15") ?? []),
-                    ])
+            if let load = history.load {
+                DashboardCard(title: String(localized: "Load"), systemImage: "gauge.with.dots.needle.33percent") {
+                    HistoryChart(
+                        title: String(localized: "Load"), unit: .number,
+                        series: [
+                            // Glances 5.0.0 keeps no history of the 5 minute load.
+                            (String(localized: "1 min"), load.points("min1")),
+                            (String(localized: "15 min"), load.points("min15")),
+                        ])
+                }
             }
             networkCard
         }
@@ -100,7 +107,7 @@ struct HistoryContent: View {
 
     /// "History kept by Glances: 2h 48min" for the window subtitle.
     static func summary(_ history: HistorySet) -> String? {
-        guard let timestamps = history.cpu?.timestamps, let first = timestamps.first, let last = timestamps.last,
+        guard let timestamps = history.timestamps, let first = timestamps.first, let last = timestamps.last,
             last > first
         else { return nil }
         return String(localized: "History kept by Glances: \(Format.duration(.seconds(last - first)))")

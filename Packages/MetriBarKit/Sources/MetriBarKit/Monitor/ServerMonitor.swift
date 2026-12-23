@@ -335,12 +335,12 @@ public final class ServerMonitor: Identifiable {
     private func handshake() async -> Bool {
         do throws(GlancesError) {
             let status = try await client.checkServer()
-            let plugins = try await client.get(.pluginsList)
-            let system = try await client.get(.system)
+            let plugins = Set(try await client.get(.pluginsList))
+            let system = plugins.contains("system") ? try await client.get(.system) : nil
             guard !Task.isCancelled else { return false }
             snapshot.status = status
-            snapshot.plugins = Set(plugins)
-            snapshot.system = system.value
+            snapshot.plugins = plugins
+            snapshot.system = system?.value
             if !snapshot.keepsHistory {
                 // The server stopped keeping a history: drop what it sent before.
                 snapshot.history = HistorySet()
@@ -442,6 +442,9 @@ public final class ServerMonitor: Identifiable {
         }
     }
 
+    /// Asks only for the plugins the server publishes: each one can be turned
+    /// off in `glances.conf` and answers with 404 then, which must not take
+    /// the other values of its feed along.
     nonisolated private static func update(
         for feed: Feed, client: GlancesClient, plugins: Set<String>, settings: PollingSettings
     ) async throws -> SnapshotUpdate {
@@ -451,24 +454,29 @@ public final class ServerMonitor: Identifiable {
 
         switch feed {
         case .core:
-            async let cpu = client.get(.cpu)
-            async let memory = client.get(.memory)
-            async let load = client.get(.load)
-            async let uptime = client.get(.uptime)
+            async let cpu = get(.cpu, if: "cpu")
+            async let memory = get(.memory, if: "mem")
+            async let load = get(.load, if: "load")
+            async let uptime = get(.uptime, if: "uptime")
             let values = try await (cpu, memory, load, uptime)
+            if plugins.isDisjoint(with: ["cpu", "mem", "load", "uptime"]) {
+                // Something still has to show that the server answers and
+                // accepts the credentials.
+                _ = try await client.get(.pluginsList)
+            }
             return {
                 $0.cpu = values.0
                 $0.memory = values.1
                 $0.load = values.2
-                $0.uptime = values.3.value
+                $0.uptime = values.3?.value
             }
         case .containers:
             let containers = try await get(.containers, if: "containers")
             return { $0.containers = containers }
         case .overview:
-            async let quickLook = client.get(.quickLook)
+            async let quickLook = get(.quickLook, if: "quicklook")
             async let processCount = get(.processCount, if: "processcount")
-            async let swap = client.get(.swap)
+            async let swap = get(.swap, if: "memswap")
             let values = try await (quickLook, processCount, swap)
             return {
                 $0.quickLook = values.0
@@ -476,9 +484,9 @@ public final class ServerMonitor: Identifiable {
                 $0.swap = values.2
             }
         case .storage:
-            async let fileSystems = client.get(.fileSystems)
-            async let diskIO = client.get(.diskIO)
-            async let swap = client.get(.swap)
+            async let fileSystems = get(.fileSystems, if: "fs")
+            async let diskIO = get(.diskIO, if: "diskio")
+            async let swap = get(.swap, if: "memswap")
             let values = try await (fileSystems, diskIO, swap)
             return {
                 $0.fileSystems = values.0
@@ -486,7 +494,7 @@ public final class ServerMonitor: Identifiable {
                 $0.swap = values.2
             }
         case .network:
-            let network = try await client.get(.network)
+            let network = try await get(.network, if: "network")
             return { $0.network = network }
         case .sensors:
             async let sensors = get(.sensors, if: "sensors")
@@ -513,9 +521,9 @@ public final class ServerMonitor: Identifiable {
                 $0.incidents = values.1
             }
         case .history:
-            async let cpu = client.get(.history("cpu"))
-            async let memory = client.get(.history("mem", field: "percent"))
-            async let load = client.get(.history("load"))
+            async let cpu = get(.history("cpu"), if: "cpu")
+            async let memory = get(.history("mem", field: "percent"), if: "mem")
+            async let load = get(.history("load"), if: "load")
             async let network = get(.history("network"), if: "network")
             let values = try await (cpu, memory, load, network)
             return {

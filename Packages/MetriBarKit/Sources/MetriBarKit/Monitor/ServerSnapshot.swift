@@ -54,6 +54,12 @@ public struct ServerSnapshot: Sendable, Equatable {
         status?.history != false
     }
 
+    /// Whether `feed` has delivered its values. Single values can still be
+    /// missing: those of plugins the server does not publish.
+    public func hasLoaded(_ feed: Feed) -> Bool {
+        updated[feed] != nil
+    }
+
     /// Whether the server is known not to publish `plugin`. Unknown until
     /// the plugin list has been loaded.
     public func lacksPlugin(_ plugin: String) -> Bool {
@@ -68,6 +74,12 @@ public struct HistorySet: Sendable, Equatable {
     public var network: History?
 
     public init() {}
+
+    /// The time stamps of the first plugin that has a history, for the period
+    /// the charts cover.
+    public var timestamps: [Double]? {
+        [cpu, memory, load, network].compactMap { $0?.timestamps }.first { !$0.isEmpty }
+    }
 
     /// CPU usage over time: Glances' `total`, which matches the CPU value of
     /// the menu bar, or `user` plus `system` from servers without it (the

@@ -88,6 +88,18 @@ struct ConnectionTestTests {
         #expect(report.problem == nil)
     }
 
+    /// Plugins that are turned off answer 404, which says nothing about the connection.
+    @Test func succeedsWithoutThePluginsItReads() async {
+        let server = FixtureServer()
+        server.override("/api/5/pluginslist", with: .json(#"["load", "fs"]"#))
+        for name in ["system", "cpu", "mem"] {
+            server.override("/api/5/\(name)", with: StubTransport.Reply(status: 404))
+        }
+        let report = await run(server)
+        #expect(report.succeeded)
+        #expect(report.hostname == nil)
+    }
+
     @Test func reportsRejectedCredentials() async {
         let server = FixtureServer()
         server.override("/api/5/pluginslist", with: StubTransport.Reply(status: 401))

@@ -170,6 +170,19 @@ struct FeedPlaceholder: View {
     }
 }
 
+/// Shown instead of a section whose plugin the server does not publish.
+struct PluginNotActiveView: View {
+    /// The name in `glances.conf`, such as `fs`.
+    let plugin: String
+    let systemImage: String
+
+    var body: some View {
+        ContentUnavailableView(
+            "Plugin Not Active", systemImage: systemImage,
+            description: Text("Glances on this server does not publish the plugin “\(plugin)”."))
+    }
+}
+
 /// Bar and percentage in a table cell, colored by level.
 struct PercentCell: View {
     let percent: Double?

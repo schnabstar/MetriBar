@@ -10,27 +10,36 @@ struct StorageView: View {
     @State private var diskOrder = [KeyPathComparator(\DiskRow.name)]
 
     var body: some View {
-        if monitor.snapshot.fileSystems == nil {
+        if monitor.snapshot.lacksPlugin("fs"), monitor.snapshot.lacksPlugin("diskio") {
+            PluginNotActiveView(plugin: "fs", systemImage: "internaldrive")
+        } else if !monitor.snapshot.hasLoaded(.storage) {
             FeedPlaceholder(monitor: monitor, feed: .storage)
         } else {
             #if os(macOS)
                 VSplitView {
-                    fileSystemTable
-                        .frame(minHeight: 120, idealHeight: 260)
-                    diskTable
-                        .frame(minHeight: 100)
+                    if showsFileSystems {
+                        fileSystemTable
+                            .frame(minHeight: 120, idealHeight: 260)
+                    }
+                    if showsDisks {
+                        diskTable
+                            .frame(minHeight: 100)
+                    }
                 }
                 .monospacedDigit()
                 .scrollEdgeEffectStyle(.hard, for: .top)
             #else
                 VStack(spacing: 16) {
-                    fileSystemTable
-                    diskTable
+                    if showsFileSystems { fileSystemTable }
+                    if showsDisks { diskTable }
                 }
                 .monospacedDigit()
             #endif
         }
     }
+
+    private var showsFileSystems: Bool { !monitor.snapshot.lacksPlugin("fs") }
+    private var showsDisks: Bool { !monitor.snapshot.lacksPlugin("diskio") }
 
     private var fileSystemTable: some View {
         Table(fileSystems.sorted(using: fileSystemOrder), sortOrder: $fileSystemOrder) {

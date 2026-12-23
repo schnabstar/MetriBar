@@ -11,7 +11,7 @@ struct ServerSummary: View {
             if let problem = monitor.bannerProblem {
                 ProblemBanner(problem: problem, monitor: monitor, onShowSettings: onShowSettings)
             }
-            if monitor.snapshot.cpu != nil {
+            if monitor.snapshot.hasLoaded(.core) {
                 Group {
                     MetricsSection(snapshot: monitor.snapshot)
                     ContainersSection(snapshot: monitor.snapshot)

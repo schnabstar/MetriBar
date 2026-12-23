@@ -63,7 +63,9 @@ public enum ConnectionTest {
 
         do throws(GlancesError) {
             report.plugins = Set(try await client.get(.pluginsList))
-            report.hostname = try await client.get(.system).value.hostname
+            if report.plugins.contains("system") {
+                report.hostname = try await client.get(.system).value.hostname
+            }
             report.authentication = .passed
         } catch {
             report.authentication = .failed(ConnectionProblem(error))
@@ -72,8 +74,9 @@ public enum ConnectionTest {
         }
 
         do throws(GlancesError) {
-            _ = try await client.get(.cpu)
-            _ = try await client.get(.memory)
+            // Either plugin can be turned off on the server.
+            if report.plugins.contains("cpu") { _ = try await client.get(.cpu) }
+            if report.plugins.contains("mem") { _ = try await client.get(.memory) }
             report.data = .passed
         } catch {
             report.data = .failed(ConnectionProblem(error))

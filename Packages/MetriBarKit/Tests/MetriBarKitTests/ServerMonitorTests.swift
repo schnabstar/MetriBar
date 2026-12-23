@@ -286,6 +286,76 @@ struct ServerMonitorTests {
         #expect(server.count("/api/5/processlist/top/50") == 0)
     }
 
+    /// Each plugin can be turned off in `glances.conf`. The server then leaves
+    /// it out of the plugin list and answers 404, which used to make the whole
+    /// server unreadable.
+    @Test(arguments: ["cpu", "mem", "load", "uptime", "system"])
+    func staysConnectedWithoutAPlugin(_ plugin: String) async throws {
+        try turnOff([plugin])
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+
+        #expect(await nextSleep() == .seconds(10))
+        #expect(monitor.state == .connected)
+        #expect(monitor.health != .offline)
+        #expect(monitor.snapshot.hasLoaded(.core))
+        #expect((monitor.snapshot.cpu == nil) == (plugin == "cpu"))
+        #expect((monitor.snapshot.memory == nil) == (plugin == "mem"))
+        #expect((monitor.snapshot.load == nil) == (plugin == "load"))
+        #expect((monitor.snapshot.uptime == nil) == (plugin == "uptime"))
+        #expect((monitor.snapshot.system == nil) == (plugin == "system"))
+        #expect(server.count("/api/5/\(plugin)") == 0)
+    }
+
+    @Test func missingPluginsDoNotTakeTheirFeedAlong() async throws {
+        try turnOff(["quicklook", "diskio", "mem"])
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+
+        let view = Task { await monitor.keepActive([.overview, .storage, .network, .history]) }
+        defer { view.cancel() }
+        await waitUntil {
+            [.overview, .storage, .network, .history].allSatisfy { monitor.snapshot.hasLoaded($0) }
+        }
+        #expect(monitor.feedErrors.isEmpty)
+        #expect(monitor.snapshot.quickLook == nil)
+        #expect(monitor.snapshot.swap != nil)
+        #expect(monitor.snapshot.processCount != nil)
+        #expect(monitor.snapshot.diskIO == nil)
+        #expect(monitor.snapshot.fileSystems != nil)
+        #expect(monitor.snapshot.history.memory == nil)
+        #expect(monitor.snapshot.history.cpu != nil)
+    }
+
+    @Test func noticesAnOutageWithoutAnyCorePlugin() async throws {
+        try turnOff(["cpu", "mem", "load", "uptime"])
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+        #expect(monitor.state == .connected)
+
+        server.goOffline()
+        await tick()
+        #expect(monitor.state == .failed(.transport(.cannotConnectToHost)))
+    }
+
+    /// Takes `names` out of the plugin list and lets them answer like a
+    /// plugin that is turned off.
+    private func turnOff(_ names: [String]) throws {
+        let all = try JSONDecoder().decode([String].self, from: Fixture.data("pluginslist"))
+        let list = try JSONEncoder().encode(all.filter { !names.contains($0) })
+        server.override("/api/5/pluginslist", with: .json(String(decoding: list, as: UTF8.self)))
+        for name in names {
+            for path in ["/api/5/\(name)", "/api/5/\(name)/history"] {
+                server.override(path, with: .json(#"{"detail": "Plugin '\#(name)' not found"}"#, status: 404))
+            }
+        }
+    }
+
     @Test func skipsTheHistoryOfAServerThatKeepsNone() async {
         server.override(
             "/status", with: .json(#"{"status": "ok", "version": "5", "glances_version": "5.0.0", "history": false}"#))

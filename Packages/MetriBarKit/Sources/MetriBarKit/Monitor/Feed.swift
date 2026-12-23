@@ -1,17 +1,18 @@
 /// A group of endpoints that is fetched together. Views keep the feeds they
-/// show active with `ServerMonitor.keepActive(_:)`.
+/// show active with `ServerMonitor.keepActive(_:)`. Only the plugins the
+/// server publishes are asked for.
 public enum Feed: Hashable, Sendable, CaseIterable {
     /// cpu, mem, load, uptime: menu bar, popover and dashboard header.
     case core
     case containers
-    /// quicklook, processcount (if the server publishes it), memswap: dashboard overview.
+    /// quicklook, processcount, memswap: dashboard overview.
     case overview
     /// fs, diskio, memswap
     case storage
     case network
-    /// sensors and, if present, gpu; the temperatures count toward the health
+    /// sensors and gpu; the temperatures count toward the health
     case sensors
-    /// processcount and the top processes, if the server publishes them
+    /// processcount and the top processes
     case processes
     /// alert events and incidents
     case alerts

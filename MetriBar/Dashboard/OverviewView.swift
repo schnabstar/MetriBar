@@ -42,65 +42,78 @@ struct OverviewContent: View {
         .padding()
     }
 
+    /// Without the cards of plugins the server does not publish.
     private var cards: [Card] {
         [
-            .trend, .network, snapshot.plugins.contains("sensors") ? .sensors : nil, .storage,
+            snapshot.lacksPlugin("cpu") && snapshot.lacksPlugin("mem") ? nil : .trend,
+            snapshot.lacksPlugin("network") ? nil : .network,
+            snapshot.plugins.contains("sensors") ? .sensors : nil,
+            snapshot.lacksPlugin("fs") ? nil : .storage,
             snapshot.plugins.contains("containers") ? .containers : nil, .system, .alerts,
         ].compactMap { $0 }
     }
 
     // MARK: Gauges
 
+    @ViewBuilder
     private var gauges: some View {
+        let rings = rings
+        if !rings.isEmpty {
+            DashboardCard(
+                title: String(localized: "Utilization"), systemImage: "gauge.with.dots.needle.67percent"
+            ) {
+                // All in a row where they fit, two by two on an iPhone, one
+                // below the other with the largest text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(rings.indices, id: \.self) { rings[$0] }
+                    }
+                    Grid(horizontalSpacing: 12, verticalSpacing: 16) {
+                        ForEach(Array(stride(from: 0, to: rings.count, by: 2)), id: \.self) { index in
+                            GridRow(alignment: .top) {
+                                rings[index]
+                                if index + 1 < rings.count { rings[index + 1] }
+                            }
+                        }
+                    }
+                    VStack(spacing: 16) {
+                        ForEach(rings.indices, id: \.self) { rings[$0] }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The gauges of the plugins the server publishes.
+    private var rings: [RingGauge] {
         let cpu = snapshot.cpu
         let memory = snapshot.memory
         let swap = snapshot.swap
         let load = snapshot.load
         let cores = Double(load?.value.cpucore ?? cpu?.value.cpucore ?? 0)
-        let rings = [
-            RingGauge(
+        let all = [
+            "cpu": RingGauge(
                 title: String(localized: "CPU"), percent: cpu?.value.total, level: cpu?.level("total") ?? .unknown,
                 value: Format.percent(cpu?.value.total),
                 detail: String(
                     localized:
                         "User \(Format.percent(cpu?.value.user)) · System \(Format.percent(cpu?.value.system))")),
-            RingGauge(
+            "mem": RingGauge(
                 title: String(localized: "Memory"), percent: memory?.value.percent,
                 level: memory?.level("percent") ?? .unknown, value: Format.percent(memory?.value.percent),
                 detail: "\(Format.bytes(memory?.value.used)) / \(Format.bytes(memory?.value.total))"),
-            RingGauge(
+            "memswap": RingGauge(
                 title: String(localized: "Swap"), percent: swap?.value.percent,
                 level: swap?.level("percent") ?? .unknown, value: Format.percent(swap?.value.percent),
                 detail: "\(Format.bytes(swap?.value.used)) / \(Format.bytes(swap?.value.total))"),
-            RingGauge(
+            "load": RingGauge(
                 title: String(localized: "Load"),
                 percent: cores > 0 ? load?.value.min1.map { $0 / cores * 100 } : nil,
                 level: load?.worstLevel ?? .unknown, value: Format.load(load?.value.min1),
                 detail: String(
                     localized: "5 min \(Format.load(load?.value.min5)) · 15 min \(Format.load(load?.value.min15))")),
         ]
-        return DashboardCard(title: String(localized: "Utilization"), systemImage: "gauge.with.dots.needle.67percent") {
-            // Four in a row where they fit, two by two on an iPhone, one
-            // below the other with the largest text sizes.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(rings.indices, id: \.self) { rings[$0] }
-                }
-                Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-                    GridRow(alignment: .top) {
-                        rings[0]
-                        rings[1]
-                    }
-                    GridRow(alignment: .top) {
-                        rings[2]
-                        rings[3]
-                    }
-                }
-                VStack(spacing: 16) {
-                    ForEach(rings.indices, id: \.self) { rings[$0] }
-                }
-            }
-        }
+        return ["cpu", "mem", "memswap", "load"].filter { !snapshot.lacksPlugin($0) }.compactMap { all[$0] }
     }
 
     // MARK: Cards
@@ -111,7 +124,7 @@ struct OverviewContent: View {
         let memory = history.memory?.points("percent") ?? []
         return DashboardCard(
             title: String(localized: "Trend"), systemImage: "chart.xyaxis.line",
-            accessory: timeRange(history.cpu), showAll: .history
+            accessory: timeRange(history), showAll: .history
         ) {
             if total.isEmpty, memory.isEmpty {
                 placeholder(feed: .history)
@@ -309,8 +322,8 @@ struct OverviewContent: View {
         .frame(maxWidth: .infinity, minHeight: 60)
     }
 
-    private func timeRange(_ history: History?) -> String? {
-        guard let timestamps = history?.timestamps, let first = timestamps.first, let last = timestamps.last,
+    private func timeRange(_ history: HistorySet) -> String? {
+        guard let timestamps = history.timestamps, let first = timestamps.first, let last = timestamps.last,
             last > first
         else { return nil }
         return String(localized: "last \(Format.duration(.seconds(last - first)))")

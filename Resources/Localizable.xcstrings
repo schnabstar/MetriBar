@@ -1679,6 +1679,16 @@
         }
       }
     },
+    "Glances on this server does not publish the plugin “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances stellt das Plugin „%@“ auf diesem Server nicht bereit."
+          }
+        }
+      }
+    },
     "Glances only accepts the host names listed in webui_allowed_hosts. Add the name or address you use in MetriBar to that setting." : {
       "localizations" : {
         "de" : {
@@ -3032,6 +3042,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PID %@ · %@"
+          }
+        }
+      }
+    },
+    "Plugin Not Active" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin nicht aktiv"
           }
         }
       }

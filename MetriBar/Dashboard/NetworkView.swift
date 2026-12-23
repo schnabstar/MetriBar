@@ -7,7 +7,9 @@ struct NetworkView: View {
     @State private var interfaceOrder = [KeyPathComparator(\InterfaceRow.received, order: .reverse)]
 
     var body: some View {
-        if monitor.snapshot.network == nil {
+        if monitor.snapshot.lacksPlugin("network") {
+            PluginNotActiveView(plugin: "network", systemImage: "network")
+        } else if monitor.snapshot.network == nil {
             FeedPlaceholder(monitor: monitor, feed: .network)
         } else {
             Table(interfaces.sorted(using: interfaceOrder), sortOrder: $interfaceOrder) {
