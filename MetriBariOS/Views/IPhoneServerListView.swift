@@ -4,6 +4,7 @@ import SwiftUI
 /// The servers tab: one row per server with its state and key values.
 struct IPhoneServerListView: View {
     @Environment(AppModel.self) private var model
+    @Environment(WindowState.self) private var window
     @State private var editing: ServerSheetItem?
     @State private var removal: ServerConfig?
 
@@ -15,7 +16,7 @@ struct IPhoneServerListView: View {
                 } description: {
                     Text("Add a Glances 5 server to see its metrics and status here.")
                 } actions: {
-                    Button("Add Server…") { model.isAddingServer = true }
+                    Button("Add Server…") { window.isAddingServer = true }
                         .buttonStyle(.borderedProminent)
                     Button("Try with Demo Data") { model.addDemoServer() }
                 }
@@ -65,7 +66,7 @@ struct IPhoneServerListView: View {
         .navigationTitle("Servers")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Add Server", systemImage: "plus") { model.isAddingServer = true }
+                Button("Add Server", systemImage: "plus") { window.isAddingServer = true }
             }
         }
         .sheet(item: $editing) { item in

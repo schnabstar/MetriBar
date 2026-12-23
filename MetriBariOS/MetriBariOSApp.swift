@@ -16,15 +16,14 @@ struct MetriBariOSApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            root
+        WindowGroup(for: WindowTarget.self) { $target in
+            WindowRootView(target: $target) { root }
                 .environment(model)
-                .onOpenURL { url in
-                    model.open(url)
-                }
+        } defaultValue: {
+            WindowTarget()
         }
         .commands {
-            IOSCommands(model: model)
+            IOSCommands()
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

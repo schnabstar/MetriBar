@@ -6,22 +6,25 @@ import SwiftUI
 /// `IOSCommands`.
 struct IPadRootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(WindowState.self) private var window
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        @Bindable var model = model
+        @Bindable var window = window
         NavigationSplitView(columnVisibility: $columnVisibility) {
             serverSidebar
                 .navigationTitle("Servers")
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
-                        Button("Settings", systemImage: "gear") { model.isShowingSettings = true }
-                        Button("Add Server", systemImage: "plus") { model.isAddingServer = true }
+                        Button("Settings", systemImage: "gear") { window.isShowingSettings = true }
+                        Button("Add Server", systemImage: "plus") { window.isAddingServer = true }
                     }
                 }
         } content: {
-            if let monitor = model.selectedMonitor {
+            if let monitor = window.monitor(in: model) {
                 sectionList(monitor: monitor)
                     .navigationTitle(monitor.displayName)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
@@ -29,8 +32,8 @@ struct IPadRootView: View {
                 ContentUnavailableView("No Server Selected", systemImage: "server.rack")
             }
         } detail: {
-            if let monitor = model.selectedMonitor {
-                IPadDetailView(monitor: monitor, section: model.dashboardSection)
+            if let monitor = window.monitor(in: model) {
+                IPadDetailView(monitor: monitor, section: window.section)
                     .id(monitor.id)
             } else {
                 ContentUnavailableView {
@@ -38,21 +41,21 @@ struct IPadRootView: View {
                 } description: {
                     Text("Add a Glances 5 server to see its details here.")
                 } actions: {
-                    Button("Add Server…") { model.isAddingServer = true }
+                    Button("Add Server…") { window.isAddingServer = true }
                         .buttonStyle(.borderedProminent)
                     Button("Try with Demo Data") { model.addDemoServer() }
                 }
             }
         }
-        .sheet(isPresented: $model.isAddingServer) {
+        .sheet(isPresented: $window.isAddingServer) {
             AddServerSheet()
         }
-        .sheet(isPresented: $model.isShowingSettings) {
+        .sheet(isPresented: $window.isShowingSettings) {
             NavigationStack {
                 IOSSettingsView()
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button(role: .close) { model.isShowingSettings = false }
+                            Button(role: .close) { window.isShowingSettings = false }
                         }
                     }
             }
@@ -60,7 +63,10 @@ struct IPadRootView: View {
     }
 
     private var serverSidebar: some View {
-        List(selection: Bindable(model).selectedServerID) {
+        let selection = Binding(
+            get: { window.monitor(in: model)?.id },
+            set: { if let id = $0 { window.serverID = id } })
+        return List(selection: selection) {
             ForEach(model.center.monitors) { monitor in
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
@@ -74,14 +80,21 @@ struct IPadRootView: View {
                     HealthBadge(health: monitor.config.isEnabled ? monitor.health : .unknown)
                 }
                 .tag(monitor.id)
+                .contextMenu {
+                    if supportsMultipleWindows {
+                        Button("Open in New Window", systemImage: "macwindow.badge.plus") {
+                            openWindow(value: WindowTarget(serverID: monitor.id))
+                        }
+                    }
+                }
             }
         }
     }
 
     private func sectionList(monitor: ServerMonitor) -> some View {
         let selection = Binding<DashboardSection?>(
-            get: { model.dashboardSection },
-            set: { if let section = $0 { model.dashboardSection = section } }
+            get: { window.section },
+            set: { if let section = $0 { window.section = section } }
         )
         return List(DashboardSection.available(in: monitor.snapshot), selection: selection) { section in
             Label(section.title, systemImage: section.systemImage)
@@ -96,6 +109,7 @@ private struct IPadDetailView: View {
     let monitor: ServerMonitor
     let section: DashboardSection
 
+    @Environment(WindowState.self) private var window
     @State private var editing: ServerSheetItem?
 
     var body: some View {
@@ -123,6 +137,7 @@ private struct IPadDetailView: View {
                 AddServerSheet(editingServerID: item.id)
             }
             .focusedSceneValue(\.dashboardMonitor, monitor)
+            .environment(\.openDashboardSection, OpenDashboardSectionAction { [window] in window.section = $0 })
             .task(id: section) {
                 await monitor.keepActive(section.feeds)
             }

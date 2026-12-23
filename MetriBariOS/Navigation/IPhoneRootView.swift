@@ -5,6 +5,7 @@ import SwiftUI
 /// navigation stack.
 struct IPhoneRootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(WindowState.self) private var window
     @State private var selectedTab: IPhoneTab = .servers
     @State private var serverPath: [IPhoneRoute] = []
     @State private var alertsPath: [IPhoneRoute] = []
@@ -14,7 +15,7 @@ struct IPhoneRootView: View {
     }
 
     var body: some View {
-        @Bindable var model = model
+        @Bindable var window = window
         TabView(selection: $selectedTab) {
             Tab("Servers", systemImage: "server.rack", value: .servers) {
                 NavigationStack(path: $serverPath) {
@@ -39,14 +40,14 @@ struct IPhoneRootView: View {
         }
         // The tab bar steps back while reading long lists and charts.
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(isPresented: $model.isAddingServer) {
+        .sheet(isPresented: $window.isAddingServer) {
             AddServerSheet()
         }
-        .onChange(of: model.dashboardRequest) { showRequestedServer() }
-        .onChange(of: model.isShowingSettings) {
-            guard model.isShowingSettings else { return }
+        .onChange(of: window.navigationRequest) { showRequestedServer() }
+        .onChange(of: window.isShowingSettings) {
+            guard window.isShowingSettings else { return }
             selectedTab = .settings
-            model.isShowingSettings = false
+            window.isShowingSettings = false
         }
         #if DEBUG
             .task { await applyDebugLaunch() }
@@ -56,13 +57,13 @@ struct IPhoneRootView: View {
     /// A widget or a notification asked for a server, maybe for its alerts.
     private func showRequestedServer() {
         selectedTab = .servers
-        guard let monitor = model.selectedMonitor else {
+        guard let monitor = window.monitor(in: model) else {
             serverPath = []
             return
         }
         serverPath = [.server(monitor.id)]
-        if model.dashboardSection != .overview {
-            serverPath.append(.section(monitor.id, model.dashboardSection))
+        if window.section != .overview {
+            serverPath.append(.section(monitor.id, window.section))
         }
     }
 

@@ -5,22 +5,31 @@ import SwiftUI
 /// server in the File menu, settings in the app menu, sections and refresh
 /// in the View menu, as on the Mac.
 struct IOSCommands: Commands {
-    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
+    /// The state of the window in front.
+    @FocusedValue(WindowState.self) private var window
     @FocusedValue(\.dashboardMonitor) private var monitor
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Server…") { model.isAddingServer = true }
+            Button("New Server…") { window?.isAddingServer = true }
                 .keyboardShortcut("n")
+                .disabled(window == nil)
+            if supportsMultipleWindows {
+                Button("New Window") { openWindow(value: WindowTarget(serverID: window?.serverID)) }
+                    .keyboardShortcut("n", modifiers: [.command, .option])
+            }
         }
         CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { model.isShowingSettings = true }
+            Button("Settings…") { window?.isShowingSettings = true }
                 .keyboardShortcut(",")
+                .disabled(window == nil)
         }
         CommandGroup(before: .toolbar) {
             Group {
                 ForEach(DashboardSection.available(in: monitor?.snapshot)) { section in
-                    Button(section.title) { model.dashboardSection = section }
+                    Button(section.title) { window?.show(section) }
                         .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
                 }
                 Divider()

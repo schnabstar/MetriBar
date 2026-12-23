@@ -2674,6 +2674,16 @@
         }
       }
     },
+    "New Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster"
+          }
+        }
+      }
+    },
     "Nice" : {
       "localizations" : {
         "de" : {
@@ -3130,6 +3140,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glances-Weboberfläche öffnen"
+          }
+        }
+      }
+    },
+    "Open in New Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In neuem Fenster öffnen"
           }
         }
       }

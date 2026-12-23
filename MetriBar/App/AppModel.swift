@@ -28,7 +28,8 @@ final class AppModel {
     private(set) var menuBarSampler = MenuBarSampler()
     private(set) var preferences: Preferences
 
-    /// Server shown in the popover and the dashboard.
+    /// Server shown in the popover and the dashboard. On iPhone and iPad, each
+    /// window has its own (`WindowState`), and this is the last one chosen.
     var selectedServerID: UUID? {
         didSet { defaults.set(selectedServerID?.uuidString, forKey: Keys.selectedServer) }
     }
@@ -37,8 +38,6 @@ final class AppModel {
     var settingsTab: SettingsTab = .servers
     var editingServerID: UUID?
     var isAddingServer = false
-    /// iPhone and iPad: a menu command asked for the settings.
-    var isShowingSettings = false
 
     /// Section shown in the dashboard window.
     var dashboardSection: DashboardSection = .overview
@@ -46,6 +45,15 @@ final class AppModel {
     /// Increases when something outside a view, such as a click on a
     /// notification, wants the dashboard window to open.
     private(set) var dashboardRequest = 0
+
+    /// What a request asks for; `nil` leaves it as it is.
+    struct DashboardRequest {
+        var serverID: UUID?
+        var section: DashboardSection?
+    }
+
+    /// The last request, until a window takes it.
+    @ObservationIgnored private var pendingRequest: DashboardRequest?
 
     @ObservationIgnored private let configStore: ConfigStore
     @ObservationIgnored private let ruleStore: RuleStore
@@ -213,10 +221,12 @@ final class AppModel {
     func open(_ url: URL) {
         switch DeepLink(url: url) {
         case .dashboard?:
+            pendingRequest = DashboardRequest()
             dashboardRequest += 1
         case .server(let id)?:
             if server(id) != nil { selectedServerID = id }
             dashboardSection = .overview
+            pendingRequest = DashboardRequest(serverID: server(id)?.id, section: .overview)
             dashboardRequest += 1
         case nil:
             break
@@ -228,7 +238,15 @@ final class AppModel {
     func showAlerts(for serverID: UUID?) {
         if let serverID, server(serverID) != nil { selectedServerID = serverID }
         dashboardSection = .alerts
+        pendingRequest = DashboardRequest(serverID: serverID.flatMap(server)?.id, section: .alerts)
         dashboardRequest += 1
+    }
+
+    /// Hands the last request to one window. The Mac has a single dashboard
+    /// window, which reads `selectedServerID` and `dashboardSection` instead.
+    func takeDashboardRequest() -> DashboardRequest? {
+        defer { pendingRequest = nil }
+        return pendingRequest
     }
 
     /// The version of the running app, from the Info.plist.
