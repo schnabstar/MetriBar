@@ -33,11 +33,30 @@ public struct ServerSnapshot: Sendable, Equatable {
 
     public init() {}
 
-    /// Highest threshold level of the values the menu bar watches.
+    /// Highest threshold level of the values the menu bar watches: those
+    /// fetched in the background, and for all other plugins, such as file
+    /// systems or RAID arrays, the incidents Glances has open.
     public var worstLevel: Level {
-        [cpu?.worstLevel, memory?.worstLevel, load?.worstLevel, containers?.worstLevel, hottestSensorLevel]
-            .compactMap { $0 }
-            .max() ?? .unknown
+        [
+            cpu?.worstLevel, memory?.worstLevel, load?.worstLevel, containers?.worstLevel, hottestSensorLevel,
+            otherIncidents.filter { $0.ongoing == true }.compactMap(\.level).max(),
+        ]
+        .compactMap { $0 }
+        .max() ?? .unknown
+    }
+
+    /// The incidents that are not over yet, the most serious first.
+    public var ongoingIncidents: [AlertIncident] {
+        (incidents?.incidents ?? []).filter { $0.ongoing == true }
+            .sorted { ($0.level ?? .unknown) > ($1.level ?? .unknown) }
+    }
+
+    /// Incidents of plugins whose current levels are not read directly.
+    /// Glances closes an incident with a short delay, so for the others the
+    /// level of the value itself is more recent.
+    var otherIncidents: [AlertIncident] {
+        let watched: Set = ["cpu", "mem", "load", "containers", "sensors"]
+        return (incidents?.incidents ?? []).filter { $0.plugin.map { !watched.contains($0) } ?? false }
     }
 
     private var hottestSensorLevel: Level? {

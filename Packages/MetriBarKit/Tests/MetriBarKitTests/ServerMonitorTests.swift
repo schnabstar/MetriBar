@@ -557,6 +557,35 @@ struct ServerMonitorTests {
         #expect(monitor.health == .warning)
     }
 
+    /// The status must not depend on whether the storage section is open.
+    @Test func incidentsOfOtherPluginsCountForTheHealth() async {
+        func incident(_ plugin: String, _ level: String, ongoing: Bool) -> StubTransport.Reply {
+            .json(
+                #"{"is_initializing": false, "incidents": [{"plugin": "\#(plugin)", "key": "x", "field": "percent", "#
+                    + #""level": "\#(level)", "ongoing": \#(ongoing)}]}"#)
+        }
+        server.override("/api/5/alert/incidents", with: incident("fs", "critical", ongoing: true))
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+        #expect(monitor.snapshot.fileSystems == nil)
+        #expect(monitor.health == .critical)
+        #expect(monitor.snapshot.ongoingIncidents.count == 1)
+
+        server.override("/api/5/alert/incidents", with: incident("raid", "warning", ongoing: true))
+        await tick()
+        #expect(monitor.health == .warning)
+
+        // Over, or about a value whose current level is known.
+        server.override("/api/5/alert/incidents", with: incident("fs", "critical", ongoing: false))
+        await tick()
+        #expect(monitor.health == .ok)
+        server.override("/api/5/alert/incidents", with: incident("cpu", "critical", ongoing: true))
+        await tick()
+        #expect(monitor.health == .ok)
+    }
+
     @Test func unhealthyContainerIsAWarning() async {
         server.override(
             "/api/5/containers",

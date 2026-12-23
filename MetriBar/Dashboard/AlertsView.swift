@@ -203,9 +203,39 @@ struct IncidentRow: View {
 }
 
 nonisolated enum AlertText {
-    /// "fs /mnt/data · percent" style description.
+    /// "Storage · /mnt/data" for the main value of a plugin, with the name of
+    /// the field for any other: "CPU · iowait".
     static func subject(plugin: String?, field: String?, key: String?) -> String {
-        [plugin, key, field].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let isMain = plugin.map { mainFields[$0] == field } ?? false
+        return [plugin.map(pluginName), key, isMain ? nil : field]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The field an alert of the plugin is usually about.
+    private static let mainFields = [
+        "cpu": "total", "mem": "percent", "memswap": "percent", "fs": "percent", "sensors": "value",
+        "raid": "status", "folders": "size",
+    ]
+
+    /// The words for the plugins that raise alerts; others keep their name.
+    private static func pluginName(_ plugin: String) -> String {
+        switch plugin {
+        case "cpu": String(localized: "CPU")
+        case "mem": String(localized: "Memory")
+        case "memswap": String(localized: "Swap")
+        case "load": String(localized: "Load")
+        case "fs": String(localized: "Storage")
+        case "diskio": String(localized: "Disk I/O")
+        case "network": String(localized: "Network")
+        case "sensors": String(localized: "Sensor")
+        case "gpu": String(localized: "GPU")
+        case "containers": String(localized: "Container")
+        case "raid": String(localized: "RAID")
+        case "folders": String(localized: "Folder")
+        case "vms": String(localized: "Virtual machine")
+        case "wifi": String(localized: "Wi-Fi")
+        default: plugin
+        }
     }
 
     static func level(_ level: Level?) -> String {

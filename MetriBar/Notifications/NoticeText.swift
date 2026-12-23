@@ -35,6 +35,9 @@ nonisolated enum NoticeText {
         case .container: return String(localized: "Container “\(item)”")
         case .sensor: return String(localized: "Temperature of “\(item)”")
         case .fileSystem: return String(localized: "Disk “\(item)”")
+        case .incident:
+            guard let incident = condition.incident else { return String(localized: "Alert") }
+            return AlertText.subject(plugin: incident.plugin, field: incident.field, key: incident.key)
         case .rule: return condition.rule.map(RuleText.condition) ?? String(localized: "Rule")
         case .offline: return String(localized: "Connection")
         }
@@ -54,7 +57,7 @@ nonisolated enum NoticeText {
         case .sensor: return Format.temperature(condition.value, unit: "C")
         case .load: return Format.load(condition.value)
         case .rule: return condition.rule.flatMap { RuleText.value(condition.value, unit: $0.metric.kind.unit) }
-        case .container, .offline: return nil
+        case .container, .incident, .offline: return nil
         }
     }
 }

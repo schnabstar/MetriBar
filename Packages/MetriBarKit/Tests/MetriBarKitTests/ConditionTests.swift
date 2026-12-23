@@ -92,6 +92,35 @@ struct ConditionTests {
         #expect(snapshot.conditions.first { $0.item == "/mnt/volume-01" }?.level != .warning)
     }
 
+    @Test func incidentsOfOtherPluginsAreConditions() throws {
+        var snapshot = ServerSnapshot()
+        snapshot.incidents = try JSONDecoder().decode(
+            AlertIncidents.self,
+            from: Data(
+                """
+                {"incidents": [
+                  {"plugin": "raid", "key": "md0", "field": "status", "level": "warning", "ongoing": true},
+                  {"plugin": "raid", "key": "md0", "field": "status", "level": "critical", "ongoing": false},
+                  {"plugin": "memswap", "key": null, "field": "percent", "level": "critical", "ongoing": false},
+                  {"plugin": "fs", "key": "/data", "field": "percent", "level": "critical", "ongoing": true},
+                  {"plugin": "cpu", "key": null, "field": "total", "level": "critical", "ongoing": true}]}
+                """.utf8))
+        let conditions = snapshot.conditions
+        // Swap is back to normal, the array is not. The file system comes from
+        // the storage feed and the CPU from its own value.
+        #expect(
+            conditions == [
+                Condition(
+                    .incident, item: "memswap//percent", level: .ok,
+                    incident: .init(plugin: "memswap", field: "percent")),
+                Condition(
+                    .incident, item: "raid/md0/status", level: .warning,
+                    incident: .init(plugin: "raid", key: "md0", field: "status")),
+            ])
+        #expect(snapshot.worstLevel == .critical)
+        #expect(snapshot.ongoingIncidents.first?.level == .critical)
+    }
+
     /// The icon and the notifications agree about everything but file systems.
     @Test func conditionsAndWorstLevelAgree() throws {
         var snapshot = try snapshot()

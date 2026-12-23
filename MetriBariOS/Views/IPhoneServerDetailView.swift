@@ -113,7 +113,7 @@ private struct SectionLinks: View {
             guard let items = snapshot.containers?.items, !items.isEmpty else { return nil }
             return String(localized: "\(items.filter(\.isRunning).count) of \(items.count) running")
         case .alerts:
-            let ongoing = (snapshot.incidents?.incidents ?? []).filter { $0.ongoing == true }.count
+            let ongoing = snapshot.ongoingIncidents.count
             return ongoing > 0 ? String(localized: "\(ongoing) active") : nil
         }
     }

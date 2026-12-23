@@ -575,6 +575,16 @@
         }
       }
     },
+    "Alert" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warnung"
+          }
+        }
+      }
+    },
     "Alerts" : {
       "localizations" : {
         "de" : {
@@ -1489,6 +1499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Löst aus, wenn"
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner"
           }
         }
       }
@@ -3152,6 +3172,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MetriBar beenden"
+          }
+        }
+      }
+    },
+    "RAID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAID"
           }
         }
       }
@@ -4955,6 +4985,16 @@
         }
       }
     },
+    "Virtual machine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuelle Maschine"
+          }
+        }
+      }
+    },
     "Waiting for data" : {
       "localizations" : {
         "de" : {
@@ -5021,6 +5061,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wenn Menü oder Dashboard geöffnet sind"
+          }
+        }
+      }
+    },
+    "Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN"
           }
         }
       }

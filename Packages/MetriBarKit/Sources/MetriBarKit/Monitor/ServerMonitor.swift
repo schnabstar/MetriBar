@@ -4,7 +4,7 @@ import Observation
 
 /// Polls one Glances server and publishes what it knows as `snapshot`.
 ///
-/// The background feeds (core, containers) are fetched every
+/// The background feeds (`Feed.background`) are fetched every
 /// `baseInterval` so the menu bar stays current. Views keep further feeds
 /// active with `keepActive(_:)`; while any view does, all active feeds are
 /// fetched every `liveInterval`.
@@ -531,14 +531,12 @@ public final class ServerMonitor: Identifiable {
                 $0.processCount = values.0?.value
                 $0.processes = values.1
             }
+        case .incidents:
+            let incidents = try await client.get(.incidents)
+            return { $0.incidents = incidents }
         case .alerts:
-            async let alerts = client.get(.alerts)
-            async let incidents = client.get(.incidents)
-            let values = try await (alerts, incidents)
-            return {
-                $0.alerts = values.0
-                $0.incidents = values.1
-            }
+            let alerts = try await client.get(.alerts)
+            return { $0.alerts = alerts }
         case .history:
             async let cpu = get(.history("cpu"), if: "cpu")
             async let memory = get(.history("mem", field: "percent"), if: "mem")

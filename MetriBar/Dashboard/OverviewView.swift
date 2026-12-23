@@ -276,7 +276,7 @@ struct OverviewContent: View {
     }
 
     private var alertsCard: some View {
-        let ongoing = (snapshot.incidents?.incidents ?? []).filter { $0.ongoing == true }
+        let ongoing = snapshot.ongoingIncidents
         return DashboardCard(
             title: String(localized: "Active Alerts"), systemImage: "bell",
             showAll: .alerts

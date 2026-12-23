@@ -75,8 +75,7 @@ enum AlertItem: Identifiable, Hashable {
     private static func items(of monitor: ServerMonitor) -> [AlertItem] {
         if monitor.health == .offline { return [.offline] }
         let rules = monitor.ruleConditions.filter { $0.level >= .warning }.map(AlertItem.rule)
-        let incidents = (monitor.snapshot.incidents?.incidents ?? []).enumerated()
-            .filter { $0.element.ongoing == true }
+        let incidents = monitor.snapshot.ongoingIncidents.enumerated()
             .map { AlertItem.incident(index: $0.offset, $0.element) }
         return rules + incidents
     }

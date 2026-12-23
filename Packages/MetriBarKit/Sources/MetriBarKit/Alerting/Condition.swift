@@ -10,6 +10,9 @@ public struct Condition: Sendable, Hashable {
         case container
         case sensor
         case fileSystem
+        /// An incident of a plugin that has no kind of its own, such as a
+        /// degraded RAID array.
+        case incident
         /// A rule of the user fired; see `ThresholdRule`.
         case rule
         /// The server cannot be read.
@@ -34,8 +37,24 @@ public struct Condition: Sendable, Hashable {
         }
     }
 
+    /// What an `incident` condition is about, for the text of a notification.
+    public struct IncidentDetail: Sendable, Hashable {
+        /// Name of the Glances plugin, such as `raid`.
+        public var plugin: String
+        /// The array, disk or folder; `nil` for plugins with a single set of values.
+        public var key: String?
+        public var field: String?
+
+        public init(plugin: String, key: String? = nil, field: String? = nil) {
+            self.plugin = plugin
+            self.key = key
+            self.field = field
+        }
+    }
+
     public var kind: Kind
-    /// Container name, sensor label or mount point; `nil` for the others.
+    /// Container name, sensor label or mount point, or what identifies a
+    /// rule or an incident; `nil` for the others.
     public var item: String?
     public var level: Level
     /// Percent for CPU, memory and file systems, degrees for sensors, the
@@ -43,15 +62,19 @@ public struct Condition: Sendable, Hashable {
     public var value: Double?
     /// Only for `rule` conditions.
     public var rule: RuleDetail?
+    /// Only for `incident` conditions.
+    public var incident: IncidentDetail?
 
     public init(
-        _ kind: Kind, item: String? = nil, level: Level, value: Double? = nil, rule: RuleDetail? = nil
+        _ kind: Kind, item: String? = nil, level: Level, value: Double? = nil, rule: RuleDetail? = nil,
+        incident: IncidentDetail? = nil
     ) {
         self.kind = kind
         self.item = item
         self.level = level
         self.value = value
         self.rule = rule
+        self.incident = incident
     }
 }
 
@@ -64,6 +87,7 @@ extension Condition.Kind {
         case .container: .containers
         case .sensor: .sensors
         case .fileSystem: .storage
+        case .incident: .incidents
         case .rule, .offline: nil
         }
     }
@@ -85,10 +109,10 @@ public struct ConditionKey: Hashable, Sendable {
 extension ServerSnapshot {
     /// The values the notifications watch, with their current level.
     ///
-    /// CPU, memory, load, containers and temperatures are the sources of
-    /// `worstLevel` and thus of the menu bar icon. File systems come in
-    /// when the storage feed runs, which it does in the background while
-    /// notifications are on; they do not change the icon.
+    /// They are the sources of `worstLevel` and thus of the menu bar icon.
+    /// Only file systems differ: the icon knows them from the incidents, the
+    /// conditions from the storage feed, which has their usage and runs in the
+    /// background while notifications are on.
     public var conditions: [Condition] {
         var result: [Condition] = []
         if let cpu {
@@ -116,6 +140,24 @@ extension ServerSnapshot {
             let level = fileSystems?.levels[mount]?.values.map(\.level).max() ?? .unknown
             result.append(Condition(.fileSystem, item: mount, level: level, value: fileSystem.percent))
         }
-        return result
+        return result + incidentConditions
+    }
+
+    /// One condition per value that has or had an incident: Glances lists an
+    /// incident for a while after its end, so its end is seen as a recovery.
+    private var incidentConditions: [Condition] {
+        var levels: [Condition.IncidentDetail: Level] = [:]
+        for incident in otherIncidents where incident.plugin != "fs" {
+            let detail = Condition.IncidentDetail(
+                plugin: incident.plugin ?? "", key: incident.key, field: incident.field)
+            let level = incident.ongoing == true ? incident.level ?? .unknown : .ok
+            levels[detail] = max(levels[detail] ?? .unknown, level)
+        }
+        return levels.map { detail, level in
+            Condition(
+                .incident, item: [detail.plugin, detail.key, detail.field].map { $0 ?? "" }.joined(separator: "/"),
+                level: level, incident: detail)
+        }
+        .sorted { ($0.item ?? "") < ($1.item ?? "") }
     }
 }

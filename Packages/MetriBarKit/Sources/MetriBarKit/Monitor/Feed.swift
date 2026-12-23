@@ -14,14 +14,16 @@ public enum Feed: Hashable, Sendable, CaseIterable {
     case sensors
     /// processcount and the top processes
     case processes
-    /// alert events and incidents
+    /// The incidents Glances opened, which count toward the health.
+    case incidents
+    /// The alert events behind the incidents.
     case alerts
     /// cpu, mem, load and network history, refreshed less often; not fetched
     /// from a server that keeps no history
     case history
 
     /// Feeds every monitor fetches, also when no view is visible.
-    public static let background: Set<Feed> = [.core, .containers, .sensors]
+    public static let background: Set<Feed> = [.core, .containers, .sensors, .incidents]
 }
 
 public struct PollingSettings: Sendable, Equatable {
