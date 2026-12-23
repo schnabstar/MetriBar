@@ -132,8 +132,8 @@ extension ServerSnapshot {
         }
         for sensor in sensors?.items ?? [] where sensor.kind == .temperature {
             guard let label = sensor.label else { continue }
-            let reported = sensors?.level("value", item: label) ?? .unknown
-            result.append(Condition(.sensor, item: label, level: max(sensor.level, reported), value: sensor.value))
+            let level = sensors?.level(of: sensor) ?? .unknown
+            result.append(Condition(.sensor, item: label, level: level, value: sensor.value))
         }
         for fileSystem in fileSystems?.items ?? [] {
             guard let mount = fileSystem.mntPoint else { continue }

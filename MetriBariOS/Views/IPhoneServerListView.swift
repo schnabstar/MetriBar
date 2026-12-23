@@ -152,7 +152,7 @@ private struct ServerRow: View {
             values.append(
                 ServerValue(
                     label: String(localized: "Temp"), text: Format.temperature(sensor.value, unit: sensor.unit),
-                    level: sensor.level))
+                    level: snapshot.sensors?.level(of: sensor) ?? .unknown))
         }
         return values
     }

@@ -186,7 +186,7 @@ struct OverviewContent: View {
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(sensors.enumerated()), id: \.offset) { _, sensor in
-                        SensorRow(sensor: sensor)
+                        SensorRow(sensor: sensor, level: snapshot.sensors?.level(of: sensor) ?? .unknown)
                     }
                 }
             }
@@ -404,6 +404,8 @@ struct Sparkline: View {
 /// One temperature, fan or battery reading with a bar towards its limit.
 struct SensorRow: View {
     let sensor: Sensor
+    /// From `ItemCollection.level(of:)`, so the color agrees with Glances.
+    let level: Level
     /// Shows the warning and critical temperature below the bar.
     var showsLimits = false
 
@@ -456,7 +458,9 @@ struct SensorRow: View {
     private var fraction: Double? {
         guard let value = sensor.value else { return nil }
         switch sensor.kind {
-        case .temperature: return value / (sensor.critical ?? 100)
+        case .temperature:
+            // Glances reports a missing limit as 0 on some hardware.
+            return value / (sensor.critical.flatMap { $0 > 0 ? $0 : nil } ?? 100)
         case .battery: return value / 100
         default: return nil
         }
@@ -464,18 +468,19 @@ struct SensorRow: View {
 
     private var limits: String? {
         guard sensor.kind == .temperature else { return nil }
+        func limit(_ value: Double?) -> String? {
+            value.flatMap { $0 > 0 ? Format.temperature($0, unit: sensor.unit) : nil }
+        }
         let parts = [
-            sensor.warning.map { String(localized: "warning \(Format.temperature($0, unit: sensor.unit))") },
-            sensor.critical.map { String(localized: "critical \(Format.temperature($0, unit: sensor.unit))") },
+            limit(sensor.warning).map { String(localized: "warning \($0)") },
+            limit(sensor.critical).map { String(localized: "critical \($0)") },
         ].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var color: Color {
-        guard sensor.kind == .temperature, let value = sensor.value else { return .secondary }
-        if let critical = sensor.critical, value >= critical { return .red }
-        if let warning = sensor.warning, value >= warning { return .orange }
-        return .teal
+        guard sensor.kind == .temperature || level >= .warning else { return .secondary }
+        return level >= .careful ? level.color : .teal
     }
 }
 

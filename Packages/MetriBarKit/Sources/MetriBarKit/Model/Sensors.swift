@@ -27,8 +27,9 @@ public struct Sensor: Decodable, Sendable, Equatable {
         }
     }
 
-    /// Level of a temperature against its hardware thresholds. Other sensor
-    /// kinds, and thresholds Glances reports as 0, do not raise a level.
+    /// Level of a temperature against its hardware thresholds, for sensors
+    /// without a level from Glances; see `ItemCollection.level(of:)`. Other
+    /// sensor kinds, and thresholds Glances reports as 0, do not raise a level.
     public var level: Level {
         guard kind == .temperature, let value else { return .unknown }
         if let critical, critical > 0, value >= critical { return .critical }
@@ -38,17 +39,17 @@ public struct Sensor: Decodable, Sendable, Equatable {
 }
 
 extension ItemCollection where Item == Sensor {
-    /// Highest level among the temperatures. Besides the hardware thresholds of
-    /// each sensor this honors the level Glances reports in `_levels`, which
-    /// is the only signal for sensors that come without thresholds.
+    /// The level of a sensor. Glances decides: its `_levels` follow the
+    /// limits in `glances.conf` and, without any, those of the hardware. The
+    /// hardware limits are only compared here for a sensor without a level.
+    public func level(of sensor: Sensor) -> Level {
+        let reported = sensor.label.map { level("value", item: $0) } ?? .unknown
+        return reported == .unknown ? sensor.level : reported
+    }
+
+    /// Highest level among the temperatures.
     public var hottestLevel: Level? {
-        items
-            .filter { $0.kind == .temperature }
-            .map { sensor in
-                let reported = sensor.label.map { level("value", item: $0) } ?? .unknown
-                return max(sensor.level, reported)
-            }
-            .max()
+        items.filter { $0.kind == .temperature }.map(level(of:)).max()
     }
 }
 

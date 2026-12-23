@@ -52,17 +52,25 @@ struct ConditionTests {
         #expect(conditions.first { $0.kind == .memory }?.level == .warning)
     }
 
-    @Test func sensorsUseHardwareThresholdsAndReportedLevels() throws {
+    @Test func sensorsUseReportedLevelsAndOtherwiseHardwareThresholds() throws {
         var snapshot = try snapshot()
         // Composite: warning at 82, critical at 84.
         var items = try #require(snapshot.sensors?.items)
         let index = try #require(items.firstIndex { $0.label == "Composite" })
         items[index].value = 85
         snapshot.sensors?.items = items
-        let conditions = snapshot.conditions
-        #expect(conditions.first { $0.item == "Composite" }?.level == .critical)
+        // Glances knows better limits, from `glances.conf`: its level counts.
+        #expect(snapshot.conditions.first { $0.item == "Composite" }?.level == .ok)
+        snapshot.sensors?.levels["Composite"]?["value"] = LevelInfo(level: .warning, prominent: false)
+        #expect(snapshot.conditions.first { $0.item == "Composite" }?.level == .warning)
+        #expect(snapshot.worstLevel == .warning)
+
+        // Without a level from Glances the hardware limits count.
+        snapshot.sensors?.levels["Composite"] = nil
+        #expect(snapshot.conditions.first { $0.item == "Composite" }?.level == .critical)
+        #expect(snapshot.worstLevel == .critical)
         // No thresholds: the level Glances reports counts (careful in the fixture).
-        #expect(conditions.first { $0.item == "cpu_thermal 0" }?.level == .careful)
+        #expect(snapshot.conditions.first { $0.item == "cpu_thermal 0" }?.level == .careful)
     }
 
     @Test func unhealthyContainersAreAWarning() throws {

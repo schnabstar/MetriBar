@@ -49,7 +49,9 @@ struct SensorsView: View {
         DashboardCard(title: Self.title(for: kind), systemImage: SensorRow.symbol(for: kind)) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(sensors.filter { $0.kind == kind }.enumerated()), id: \.offset) { _, sensor in
-                    SensorRow(sensor: sensor, showsLimits: true)
+                    SensorRow(
+                        sensor: sensor, level: monitor.snapshot.sensors?.level(of: sensor) ?? .unknown,
+                        showsLimits: true)
                 }
             }
         }
@@ -58,8 +60,8 @@ struct SensorsView: View {
     private func gpuCard(_ gpu: GPU) -> some View {
         DashboardCard(title: gpu.name ?? gpu.gpuId ?? "GPU", systemImage: "cpu") {
             MeterGroup {
-                MeterRow(title: String(localized: "Load"), percent: gpu.proc, level: .unknown)
-                MeterRow(title: String(localized: "Memory"), percent: gpu.mem, level: .unknown)
+                MeterRow(title: String(localized: "Load"), percent: gpu.proc, level: level("proc", of: gpu))
+                MeterRow(title: String(localized: "Memory"), percent: gpu.mem, level: level("mem", of: gpu))
                 if let temperature = gpu.temperature {
                     HStack(spacing: 8) {
                         MeterLabel(title: String(localized: "Temperature"))
@@ -69,6 +71,10 @@ struct SensorsView: View {
                 }
             }
         }
+    }
+
+    private func level(_ field: String, of gpu: GPU) -> Level {
+        monitor.snapshot.gpus?.level(field, item: gpu.gpuId ?? "") ?? .unknown
     }
 
     static func title(for kind: Sensor.Kind) -> String {
