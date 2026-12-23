@@ -20,6 +20,11 @@ public struct ServerSnapshot: Sendable, Equatable {
     public var containers: ItemCollection<ContainerInfo>?
     public var fileSystems: ItemCollection<FileSystem>?
     public var diskIO: ItemCollection<DiskIO>?
+    public var raidArrays: ItemCollection<RAIDArray>?
+    public var smartDevices: ItemCollection<SMARTDevice>?
+    public var folders: ItemCollection<MonitoredFolder>?
+    public var virtualMachines: ItemCollection<VirtualMachine>?
+    public var ports: ItemCollection<PortCheck>?
     public var network: ItemCollection<NetworkInterface>?
     public var sensors: ItemCollection<Sensor>?
     public var gpus: ItemCollection<GPU>?
@@ -91,6 +96,11 @@ public struct HistorySet: Sendable, Equatable {
     public var memory: History?
     public var load: History?
     public var network: History?
+
+    public var fileSystems: History?
+    public var diskIO: History?
+    public var containers: History?
+    public var gpus: History?
 
     public init() {}
 

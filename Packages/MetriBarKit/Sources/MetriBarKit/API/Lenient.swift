@@ -1,3 +1,5 @@
+import Foundation
+
 /// Decodes a field leniently: a missing key, `null` or a value of an
 /// unexpected type become `nil` instead of failing the whole payload.
 /// Fields differ between platforms, plugins and Glances versions.
@@ -72,5 +74,49 @@ extension String? {
     /// `nil` for an empty string.
     var nonEmpty: String? {
         flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+/// A number that some Glances plugins send as text, such as the disk counts
+/// of a RAID array.
+struct LooseNumber: Decodable, Sendable, Equatable {
+    var value: Double
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let number = try? container.decode(Double.self) {
+            value = number
+            return
+        }
+        let text = try container.decode(String.self)
+        guard let number = Double(text.trimmingCharacters(in: .whitespaces)), number.isFinite else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not a number")
+        }
+        value = number
+    }
+
+    var integer: Int? {
+        Int(exactly: value.rounded())
+    }
+}
+
+/// Text that some Glances plugins send as a number, such as SMART values.
+struct LooseText: Decodable, Sendable, Equatable {
+    var text: String
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let string = try? container.decode(String.self) {
+            text = string
+        } else if let integer = try? container.decode(Int.self) {
+            text = String(integer)
+        } else {
+            text = String(try container.decode(Double.self))
+        }
+    }
+
+    /// The number the text starts with: 36 for `36 (Min/Max 20/45)`.
+    var leadingNumber: Double? {
+        text.prefixMatch(of: /\s*(-?\d+(?:\.\d+)?)/).flatMap { Double($0.output.1) }
     }
 }

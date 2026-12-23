@@ -4,6 +4,7 @@
   "core",
   "cpu",
   "diskio",
+  "folders",
   "fs",
   "ip",
   "load",
@@ -17,8 +18,11 @@
   "programlist",
   "psutilversion",
   "quicklook",
+  "raid",
   "sensors",
+  "smart",
   "system",
   "uptime",
-  "version"
+  "version",
+  "vms"
 ]

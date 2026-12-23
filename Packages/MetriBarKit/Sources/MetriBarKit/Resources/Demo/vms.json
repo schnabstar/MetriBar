@@ -1,0 +1,80 @@
+{
+  "_key": "name",
+  "_levels": {
+    "vm-01": {
+      "cpu_time": {
+        "level": "ok",
+        "prominent": false
+      },
+      "memory_percent": {
+        "level": "ok",
+        "prominent": false
+      }
+    },
+    "vm-02": {
+      "cpu_time": {
+        "level": "ok",
+        "prominent": false
+      },
+      "memory_percent": {
+        "level": "ok",
+        "prominent": false
+      }
+    }
+  },
+  "data": [
+    {
+      "cpu_count": 2,
+      "cpu_time": 11.4,
+      "engine": "virsh",
+      "engine_version": "QEMU 8.2.2",
+      "id": "4",
+      "ipv4": null,
+      "load_15min": null,
+      "load_1min": null,
+      "load_5min": null,
+      "memory_percent": 75.0,
+      "memory_total": 4294967296,
+      "memory_usage": 3221225472,
+      "name": "vm-01",
+      "release": "",
+      "status": "running"
+    },
+    {
+      "cpu_count": 4,
+      "cpu_time": 3.1,
+      "engine": "virsh",
+      "engine_version": "QEMU 8.2.2",
+      "id": "7",
+      "ipv4": null,
+      "load_15min": null,
+      "load_1min": null,
+      "load_5min": null,
+      "memory_percent": 25.0,
+      "memory_total": 8589934592,
+      "memory_usage": 2147483648,
+      "name": "vm-02",
+      "release": "",
+      "status": "running"
+    },
+    {
+      "cpu_count": null,
+      "cpu_time": null,
+      "engine": "virsh",
+      "engine_version": "QEMU 8.2.2",
+      "id": "-",
+      "ipv4": null,
+      "load_15min": null,
+      "load_1min": null,
+      "load_5min": null,
+      "memory_percent": null,
+      "memory_total": null,
+      "memory_usage": null,
+      "name": "vm-03",
+      "release": "",
+      "status": "shut off"
+    }
+  ],
+  "max_name_size": 20,
+  "time_since_update": 2.0
+}

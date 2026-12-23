@@ -42,7 +42,8 @@ public final class ServerMonitor: Identifiable {
     @ObservationIgnored private var rules: [ThresholdRule] = []
     @ObservationIgnored private var ruleEvaluator = RuleEvaluator()
     @ObservationIgnored private var backgroundFeeds = Feed.background
-    @ObservationIgnored private var historyAge: Duration?
+    /// Time since the last download of each history.
+    @ObservationIgnored private var historyAges: [Feed: Duration] = [:]
     @ObservationIgnored private var retryAfter: Duration?
 
     public init(
@@ -206,7 +207,7 @@ public final class ServerMonitor: Identifiable {
             lastSuccess = nil
             isStale = false
             consecutiveFailures = 0
-            historyAge = nil
+            historyAges = [:]
         }
         guard config.isEnabled else { return stop() }
         if isRunning {
@@ -244,7 +245,7 @@ public final class ServerMonitor: Identifiable {
         for feed in feeds {
             subscriptions[feed, default: 0] += 1
         }
-        if newlyActive.contains(.history) { historyAge = nil }
+        for feed in newlyActive where feed.isHistory { historyAges[feed] = nil }
         if isRunning, !isPaused, !isHalted, !wasLive || !newlyActive.isEmpty {
             reschedule(pollNow: true)
         }
@@ -286,7 +287,7 @@ public final class ServerMonitor: Identifiable {
         } catch {
             return false
         }
-        historyAge = historyAge.map { $0 + delay }
+        historyAges = historyAges.mapValues { $0 + delay }
         return !Task.isCancelled
     }
 
@@ -301,10 +302,10 @@ public final class ServerMonitor: Identifiable {
         let active = backgroundFeeds.union(subscriptions.keys)
         return Feed.allCases.filter { feed in
             guard active.contains(feed) else { return false }
-            guard feed == .history else { return true }
+            guard feed.isHistory else { return true }
             // A server without history would answer every request with 404.
             guard snapshot.keepsHistory else { return false }
-            return historyAge.map { $0 >= settings.historyInterval } ?? true
+            return historyAges[feed].map { $0 >= settings.historyInterval } ?? true
         }
     }
 
@@ -355,8 +356,10 @@ public final class ServerMonitor: Identifiable {
             if !snapshot.keepsHistory {
                 // The server stopped keeping a history: drop what it sent before.
                 snapshot.history = HistorySet()
-                snapshot.updated[.history] = nil
-                feedErrors[.history] = nil
+                for feed in Feed.allCases where feed.isHistory {
+                    snapshot.updated[feed] = nil
+                    feedErrors[feed] = nil
+                }
             }
             needsHandshake = false
             return true
@@ -382,7 +385,7 @@ public final class ServerMonitor: Identifiable {
                 update(&next)
                 next.updated[feed] = now
                 feedErrors[feed] = nil
-                if feed == .history { historyAge = .zero }
+                if feed.isHistory { historyAges[feed] = .zero }
             case .failure(.cancelled):
                 continue
             case .failure(let error):
@@ -501,6 +504,22 @@ public final class ServerMonitor: Identifiable {
                 $0.diskIO = values.1
                 $0.swap = values.2
             }
+        case .storageHealth:
+            async let raid = get(.raid, if: "raid")
+            async let smart = get(.smart, if: "smart")
+            async let folders = get(.folders, if: "folders")
+            let values = try await (raid, smart, folders)
+            return {
+                $0.raidArrays = values.0
+                $0.smartDevices = values.1
+                $0.folders = values.2
+            }
+        case .virtualMachines:
+            let machines = try await get(.virtualMachines, if: "vms")
+            return { $0.virtualMachines = machines }
+        case .ports:
+            let ports = try await get(.ports, if: "ports")
+            return { $0.ports = ports }
         case .network:
             let network = try await get(.network, if: "network")
             return { $0.network = network }
@@ -537,6 +556,18 @@ public final class ServerMonitor: Identifiable {
                 $0.history.memory = values.1
                 $0.history.load = values.2
                 $0.history.network = values.3
+            }
+        case .itemHistory:
+            async let fileSystems = get(.history("fs", field: "percent"), if: "fs")
+            async let diskIO = get(.history("diskio"), if: "diskio")
+            async let containers = get(.history("containers", field: "cpu_percent"), if: "containers")
+            async let gpus = get(.history("gpu"), if: "gpu")
+            let values = try await (fileSystems, diskIO, containers, gpus)
+            return {
+                $0.history.fileSystems = values.0
+                $0.history.diskIO = values.1
+                $0.history.containers = values.2
+                $0.history.gpus = values.3
             }
         }
     }

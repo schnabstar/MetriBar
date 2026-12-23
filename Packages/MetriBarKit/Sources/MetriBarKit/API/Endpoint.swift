@@ -80,6 +80,26 @@ extension Endpoint where Response == ItemCollection<GPU> {
     public static var gpu: Self { Self(path: "api/5/gpu") }
 }
 
+extension Endpoint where Response == ItemCollection<RAIDArray> {
+    public static var raid: Self { Self(path: "api/5/raid") }
+}
+
+extension Endpoint where Response == ItemCollection<SMARTDevice> {
+    public static var smart: Self { Self(path: "api/5/smart") }
+}
+
+extension Endpoint where Response == ItemCollection<MonitoredFolder> {
+    public static var folders: Self { Self(path: "api/5/folders") }
+}
+
+extension Endpoint where Response == ItemCollection<VirtualMachine> {
+    public static var virtualMachines: Self { Self(path: "api/5/vms") }
+}
+
+extension Endpoint where Response == ItemCollection<PortCheck> {
+    public static var ports: Self { Self(path: "api/5/ports") }
+}
+
 extension Endpoint where Response == [ProcessEntry] {
     /// The first `count` processes in the server's sort order.
     public static func topProcesses(_ count: Int) -> Self {

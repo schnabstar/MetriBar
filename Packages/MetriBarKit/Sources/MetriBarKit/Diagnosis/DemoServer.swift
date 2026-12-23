@@ -30,6 +30,11 @@ struct DemoTransport: HTTPTransport {
         "/api/5/containers": "containers",
         "/api/5/fs": "fs",
         "/api/5/diskio": "diskio",
+        "/api/5/raid": "raid",
+        "/api/5/smart": "smart",
+        "/api/5/folders": "folders",
+        "/api/5/vms": "vms",
+        "/api/5/ports": "ports",
         "/api/5/network": "network",
         "/api/5/sensors": "sensors",
         "/api/5/alert": "alert",
@@ -38,6 +43,9 @@ struct DemoTransport: HTTPTransport {
         "/api/5/mem/history": "mem-history",
         "/api/5/load/history": "load-history",
         "/api/5/network/history": "network-history",
+        "/api/5/fs/history": "fs-history",
+        "/api/5/diskio/history": "diskio-history",
+        "/api/5/containers/history": "containers-history",
     ]
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {

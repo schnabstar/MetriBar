@@ -37,6 +37,11 @@ struct LiveServerTests {
         if plugins.contains("containers") { _ = try await client.get(.containers) }
         if plugins.contains("sensors") { _ = try await client.get(.sensors) }
         if plugins.contains("gpu") { _ = try await client.get(.gpu) }
+        if plugins.contains("raid") { _ = try await client.get(.raid) }
+        if plugins.contains("smart") { _ = try await client.get(.smart) }
+        if plugins.contains("folders") { _ = try await client.get(.folders) }
+        if plugins.contains("vms") { _ = try await client.get(.virtualMachines) }
+        if plugins.contains("ports") { _ = try await client.get(.ports) }
     }
 
     @MainActor
@@ -94,6 +99,16 @@ struct LiveServerTests {
         let network = try await client.get(.history("network", count: 5))
         #expect(network.itemSeries["bytes_recv"] != nil)
         #expect(network.itemSeries["bytes_sent"] != nil)
+        // The disks are read every 30 seconds.
+        let plugins = Set(try await client.get(.pluginsList))
+        if plugins.contains("diskio") {
+            let disks = try await client.get(.history("diskio", count: 5))
+            #expect(
+                Set(disks.itemSeries.keys).isSuperset(of: ["read_bytes", "write_bytes"]), "\(disks.itemSeries.keys)")
+        }
+        if plugins.contains("fs") {
+            #expect(try await client.get(.history("fs", count: 5, field: "percent")).itemSeries["percent"] != nil)
+        }
     }
 }
 

@@ -147,6 +147,12 @@ struct DemoServerTests {
         #expect(monitor.state == .connected)
         #expect(monitor.feedErrors.isEmpty)
         #expect(monitor.snapshot.processes?.isEmpty == false)
+        #expect(monitor.snapshot.raidArrays?.items.count == 2)
+        #expect(monitor.snapshot.smartDevices?.items.map(\.level) == [.ok, .ok])
+        #expect(monitor.snapshot.folders?.items.isEmpty == false)
+        #expect(monitor.snapshot.virtualMachines?.items.isEmpty == false)
+        #expect(monitor.snapshot.ports?.items.isEmpty == false)
+        #expect(monitor.snapshot.history.fileSystems?.items(for: "percent").isEmpty == false)
         #expect(monitor.displayName == "Demo")
     }
 }

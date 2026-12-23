@@ -1,0 +1,72 @@
+{
+  "_key": "indice",
+  "_levels": {
+    "port_0": {
+      "status": {
+        "level": "ok",
+        "prominent": false
+      }
+    },
+    "port_1": {
+      "status": {
+        "level": "ok",
+        "prominent": false
+      }
+    },
+    "port_2": {
+      "status": {
+        "level": "ok",
+        "prominent": false
+      }
+    },
+    "web_1": {
+      "status": {
+        "level": "ok",
+        "prominent": false
+      }
+    }
+  },
+  "data": [
+    {
+      "description": "Default gateway",
+      "host": "192.0.2.1",
+      "indice": "port_0",
+      "port": 0,
+      "refresh": 30,
+      "rtt_warning": null,
+      "status": 0.00061,
+      "timeout": 3
+    },
+    {
+      "description": "SSH",
+      "host": "192.0.2.1",
+      "indice": "port_1",
+      "port": 22,
+      "refresh": 30,
+      "rtt_warning": null,
+      "status": 0.00093,
+      "timeout": 3
+    },
+    {
+      "description": "DNS",
+      "host": "192.0.2.2",
+      "indice": "port_2",
+      "port": 53,
+      "refresh": 30,
+      "rtt_warning": null,
+      "status": 0.0112,
+      "timeout": 3
+    },
+    {
+      "description": "Website",
+      "elapsed": 0.0841,
+      "indice": "web_1",
+      "refresh": 30,
+      "rtt_warning": null,
+      "status": 200,
+      "timeout": 3,
+      "url": "https://www.example.com"
+    }
+  ],
+  "time_since_update": 2.0
+}

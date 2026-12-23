@@ -1,0 +1,38 @@
+{
+  "_key": "path",
+  "_levels": {
+    "/mnt/volume-02/backup": {
+      "size": {
+        "level": "ok",
+        "prominent": false
+      }
+    },
+    "/mnt/volume-02/photos": {
+      "size": {
+        "level": "ok",
+        "prominent": false
+      }
+    }
+  },
+  "data": [
+    {
+      "careful": "600000",
+      "critical": "800000",
+      "errno": 0,
+      "path": "/mnt/volume-02/backup",
+      "refresh": 30,
+      "size": 412316860416,
+      "warning": "700000"
+    },
+    {
+      "careful": null,
+      "critical": null,
+      "errno": 0,
+      "path": "/mnt/volume-02/photos",
+      "refresh": 30,
+      "size": 96636764160,
+      "warning": null
+    }
+  ],
+  "time_since_update": 2.0
+}

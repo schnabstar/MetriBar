@@ -1,0 +1,269 @@
+{
+  "_key": "name",
+  "_levels": {},
+  "data": [
+    {
+      "attributes": [
+        {
+          "flags": "0x0033",
+          "key": "Raw_Read_Error_Rate",
+          "name": "Raw_Read_Error_Rate",
+          "raw": "0",
+          "threshold": "016",
+          "type": "Pre-fail",
+          "updated": "Always",
+          "value": "100",
+          "when_failed": "-",
+          "worst": "100"
+        },
+        {
+          "flags": "0x0033",
+          "key": "Reallocated_Sector_Ct",
+          "name": "Reallocated_Sector_Ct",
+          "raw": "0",
+          "threshold": "005",
+          "type": "Pre-fail",
+          "updated": "Always",
+          "value": "100",
+          "when_failed": "-",
+          "worst": "100"
+        },
+        {
+          "flags": "0x0033",
+          "key": "Power_On_Hours",
+          "name": "Power_On_Hours",
+          "raw": "31245",
+          "threshold": "000",
+          "type": "Pre-fail",
+          "updated": "Always",
+          "value": "096",
+          "when_failed": "-",
+          "worst": "096"
+        },
+        {
+          "flags": "0x0033",
+          "key": "Temperature_Celsius",
+          "name": "Temperature_Celsius",
+          "raw": "36",
+          "threshold": "000",
+          "type": "Pre-fail",
+          "updated": "Always",
+          "value": "166",
+          "when_failed": "-",
+          "worst": "166"
+        },
+        {
+          "flags": "0x0033",
+          "key": "Current_Pending_Sector",
+          "name": "Current_Pending_Sector",
+          "raw": "0",
+          "threshold": "000",
+          "type": "Pre-fail",
+          "updated": "Always",
+          "value": "100",
+          "when_failed": "-",
+          "worst": "100"
+        }
+      ],
+      "name": "/dev/sda Example HDD 8TB"
+    },
+    {
+      "attributes": [
+        {
+          "flags": null,
+          "key": "criticalWarning",
+          "name": "Number of critical warnings",
+          "raw": 0,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 0,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "_temperature",
+          "name": "Temperature (°C)",
+          "raw": 41,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 41,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "availableSpare",
+          "name": "Available spare (%)",
+          "raw": 100,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 100,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "availableSpareThreshold",
+          "name": "Available spare threshold (%)",
+          "raw": 10,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 10,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "percentageUsed",
+          "name": "Percentage used (%)",
+          "raw": 3,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 3,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "dataUnitsRead",
+          "name": "Data units read",
+          "raw": 12345678,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 12345678,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "bytesRead",
+          "name": "Bytes read",
+          "raw": 6320987136000,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 6320987136000,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "dataUnitsWritten",
+          "name": "Data units written",
+          "raw": 23456789,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 23456789,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "bytesWritten",
+          "name": "Bytes written",
+          "raw": 12009875968000,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 12009875968000,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "powerCycles",
+          "name": "Power cycles",
+          "raw": 77,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 77,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "powerOnHours",
+          "name": "Power-on hours",
+          "raw": 12873,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 12873,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "unsafeShutdowns",
+          "name": "Unsafe shutdowns",
+          "raw": 12,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 12,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "integrityErrors",
+          "name": "Integrity errors",
+          "raw": 0,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 0,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "errorEntries",
+          "name": "Error log entries",
+          "raw": 0,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": 0,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "errors",
+          "name": "Errors",
+          "raw": null,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": null,
+          "when_failed": null,
+          "worst": null
+        },
+        {
+          "flags": null,
+          "key": "tests",
+          "name": "Self-tests",
+          "raw": null,
+          "threshold": null,
+          "type": null,
+          "updated": null,
+          "value": null,
+          "when_failed": null,
+          "worst": null
+        }
+      ],
+      "name": "/dev/nvme0 Example SSD 1TB"
+    }
+  ],
+  "time_since_update": 2.0
+}

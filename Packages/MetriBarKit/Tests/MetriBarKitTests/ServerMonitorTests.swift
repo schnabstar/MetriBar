@@ -140,6 +140,32 @@ struct ServerMonitorTests {
         #expect(server.count("/api/5/cpu/history") == 2)
     }
 
+    /// The two histories are asked for by different views and have their own age.
+    @Test func itemHistoryIsRefreshedOnItsOwn() async {
+        server.override("/api/5/fs/history", with: .json(#"{"timestamps": [1], "series": {"percent": {"/": [5]}}}"#))
+        server.override("/api/5/diskio/history", with: .json(#"{"timestamps": [], "series": {}}"#))
+        server.override("/api/5/containers/history", with: .json(#"{"timestamps": [], "series": {}}"#))
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+
+        let overview = Task { await monitor.keepActive([.history]) }
+        defer { overview.cancel() }
+        await waitUntil { monitor.snapshot.hasLoaded(.history) }
+        await nextSleep()
+        #expect(server.count("/api/5/fs/history") == 0)
+        for _ in 0..<5 { await tick() }
+
+        let section = Task { await monitor.keepActive([.history, .itemHistory]) }
+        defer { section.cancel() }
+        await waitUntil { monitor.snapshot.hasLoaded(.itemHistory) }
+        #expect(monitor.snapshot.history.fileSystems?.items(for: "percent") == ["/"])
+        #expect(monitor.snapshot.history.gpus == nil)
+        #expect(server.count("/api/5/cpu/history") == 1)
+        #expect(monitor.feedErrors.isEmpty)
+    }
+
     // MARK: - Restarts of Glances
 
     /// Glances restarted with another version and with the processes turned on.

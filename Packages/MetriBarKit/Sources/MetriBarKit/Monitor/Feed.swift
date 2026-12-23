@@ -9,11 +9,17 @@ public enum Feed: Hashable, Sendable, CaseIterable {
     case overview
     /// fs, diskio, memswap
     case storage
+    /// raid, smart, folders
+    case storageHealth
     case network
     /// sensors and gpu; the temperatures count toward the health
     case sensors
     /// processcount and the top processes
     case processes
+    /// vms
+    case virtualMachines
+    /// ports: the ports and web addresses Glances tests
+    case ports
     /// The incidents Glances opened, which count toward the health.
     case incidents
     /// The alert events behind the incidents.
@@ -21,6 +27,14 @@ public enum Feed: Hashable, Sendable, CaseIterable {
     /// cpu, mem, load and network history, refreshed less often; not fetched
     /// from a server that keeps no history
     case history
+    /// The history of single items: fs, diskio, containers, gpu. Apart from
+    /// `history`, because the overview does not show it and it is large.
+    case itemHistory
+
+    /// Fetched at `PollingSettings.historyInterval`.
+    var isHistory: Bool {
+        self == .history || self == .itemHistory
+    }
 
     /// Feeds every monitor fetches, also when no view is visible.
     public static let background: Set<Feed> = [.core, .containers, .sensors, .incidents]

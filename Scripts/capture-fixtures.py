@@ -60,6 +60,15 @@ ENDPOINTS = [
     ("error-unknown-field", "/api/5/cpu/doesnotexist"),
 ]
 
+# Plugins most servers do not have; without one there is no fixture.
+OPTIONAL_ENDPOINTS = [
+    ("raid", "/api/5/raid"),
+    ("smart", "/api/5/smart"),
+    ("folders", "/api/5/folders"),
+    ("vms", "/api/5/vms"),
+    ("ports", "/api/5/ports"),
+]
+
 STANDARD_MOUNTS = {"/", "/boot", "/boot/firmware", "/boot/efi", "/home", "/var", "/tmp"}
 KEEP_IPS = {"0.0.0.0", "127.0.0.1", "255.255.255.0", "255.255.0.0", "255.0.0.0"}
 IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
@@ -75,6 +84,8 @@ class Anonymizer:
         self.mounts = {}
         self.ips = {}
         self.aliases = {}
+        self.machines = {}
+        self.hosts = {}
 
     @staticmethod
     def _numbered(table, value, template):
@@ -105,6 +116,14 @@ class Anonymizer:
     def alias(self, alias):
         # Names the user chose in glances.conf.
         return self._numbered(self.aliases, alias, "alias-{:02d}")
+
+    def machine(self, name):
+        return self._numbered(self.machines, name, "vm-{:02d}")
+
+    def host(self, host):
+        if IPV4.fullmatch(host):
+            return IPV4.sub(self.ip, host)
+        return self._numbered(self.hosts, host, "host-{:02d}.example.com")
 
     def ip(self, match):
         value = match.group(0)
@@ -173,6 +192,18 @@ def anonymize(name, payload, anon):
         for item in payload.get("data", []):
             if item.get("alias"):
                 item["alias"] = anon.alias(item["alias"])
+    if name == "folders":
+        rename_collection(payload, "path", anon.mount)
+    if name == "vms":
+        rename_collection(payload, "name", anon.machine)
+    if name == "ports" and isinstance(payload, dict):
+        for item in payload.get("data", []):
+            item["description"] = item.get("indice")
+            if item.get("host"):
+                item["host"] = anon.host(item["host"])
+            if item.get("url"):
+                scheme, _, rest = item["url"].partition("://")
+                item["url"] = f"{scheme}://{anon.host(rest.split('/')[0].rsplit('@')[-1].split(':')[0])}"
     if name == "processlist-top" and isinstance(payload, list):
         for item in payload:
             if item.get("username"):
@@ -215,8 +246,13 @@ def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     statuses = {}
     glances_version = None
-    for name, path in ENDPOINTS:
+    captured = {}
+    for name, path in ENDPOINTS + OPTIONAL_ENDPOINTS:
         status, payload = fetch(args.url, path, auth)
+        if status == 404 and (name, path) in OPTIONAL_ENDPOINTS:
+            print(f"{status}  {name} (skipped)")
+            continue
+        captured[name] = path
         statuses[name] = status
         if name == "status":
             glances_version = payload.get("glances_version")
@@ -231,10 +267,10 @@ def main():
         "captured_on": datetime.date.today().isoformat(),
         "anonymized": True,
         "http_status": statuses,
-        "endpoints": dict(ENDPOINTS),
+        "endpoints": captured,
     }
     (OUT_DIR / "META.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
-    print(f"Wrote {len(ENDPOINTS)} fixtures to {OUT_DIR.relative_to(ROOT)}")
+    print(f"Wrote {len(captured)} fixtures to {OUT_DIR.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
