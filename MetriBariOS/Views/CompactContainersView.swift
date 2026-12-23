@@ -163,12 +163,8 @@ struct ContainerDetailForm: View {
             Section("Usage") {
                 LabeledContent("CPU", value: row.cpuText)
                 LabeledContent("Memory", value: row.memoryText)
-                LabeledContent("Network") {
-                    Text(verbatim: "↓ \(Format.bitsPerSecond(row.networkRx))  ↑ \(Format.bitsPerSecond(row.networkTx))")
-                }
-                LabeledContent("Disk I/O") {
-                    Text(verbatim: "R \(Format.bytesPerSecond(row.ioRead))  W \(Format.bytesPerSecond(row.ioWrite))")
-                }
+                LabeledContent("Network", value: row.networkText)
+                LabeledContent("Disk I/O", value: row.ioText)
             }
             if !row.ports.isEmpty {
                 Section("Ports") {

@@ -50,7 +50,7 @@ struct IPadContainersView: View {
                 .width(min: 70, ideal: 90)
                 .alignment(.numeric)
             TableColumn("Network", value: \.network) { row in
-                Text(verbatim: "↓ \(Format.bitsPerSecond(row.networkRx)) ↑ \(Format.bitsPerSecond(row.networkTx))")
+                Text(row.networkText)
             }
             .width(min: 120, ideal: 150)
             .alignment(.numeric)

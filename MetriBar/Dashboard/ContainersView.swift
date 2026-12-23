@@ -41,12 +41,12 @@ struct ContainersView: View {
                 .width(min: 90, ideal: 130)
                 .alignment(.numeric)
                 TableColumn("Network", value: \.network) { row in
-                    Text(verbatim: "↓ \(Format.bitsPerSecond(row.networkRx)) ↑ \(Format.bitsPerSecond(row.networkTx))")
+                    Text(row.networkText)
                 }
                 .width(min: 120, ideal: 150)
                 .alignment(.numeric)
                 TableColumn("Disk I/O", value: \.io) { row in
-                    Text(verbatim: "R \(Format.bytesPerSecond(row.ioRead)) W \(Format.bytesPerSecond(row.ioWrite))")
+                    Text(row.ioText)
                 }
                 .width(min: 120, ideal: 150)
                 .alignment(.numeric)
@@ -146,6 +146,14 @@ nonisolated struct ContainerTableRow: Identifiable, Sendable {
         guard isRunning else { return Format.placeholder }
         guard let memoryLimit, memoryLimit > 0 else { return Format.bytes(memory) }
         return "\(Format.bytes(memory)) / \(Format.bytes(memoryLimit))"
+    }
+
+    var networkText: String {
+        "↓ \(Format.bytesPerSecond(networkRx)) ↑ \(Format.bytesPerSecond(networkTx))"
+    }
+
+    var ioText: String {
+        "R \(Format.bytesPerSecond(ioRead)) W \(Format.bytesPerSecond(ioWrite))"
     }
 
     var uptimeText: String {

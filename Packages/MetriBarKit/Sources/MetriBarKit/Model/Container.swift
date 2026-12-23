@@ -21,7 +21,9 @@ public struct ContainerInfo: Decodable, Sendable, Equatable {
     /// Bytes per second.
     @Lenient public var ioRx: Double?
     @Lenient public var ioWx: Double?
-    /// Bits per second.
+    /// Bytes per second. Glances 5.0.0 describes the fields as bits per second,
+    /// but its engines divide the byte counters by the elapsed time, and its
+    /// own terminal UI multiplies by 8 before it shows bits.
     @Lenient public var networkRx: Double?
     @Lenient public var networkTx: Double?
     @Lenient public var ports: StringList?

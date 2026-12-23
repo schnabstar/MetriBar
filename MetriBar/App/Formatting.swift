@@ -21,12 +21,6 @@ nonisolated enum Format {
         return String(localized: "\(Int64(value).formatted(.byteCount(style: .decimal)))/s")
     }
 
-    /// Glances reports container network rates in bits per second.
-    static func bitsPerSecond(_ value: Double?) -> String {
-        guard let value, value.isFinite, value >= 0 else { return placeholder }
-        return bytesPerSecond(value / 8)
-    }
-
     static func load(_ value: Double?) -> String {
         guard let value, value.isFinite else { return placeholder }
         return value.formatted(.number.precision(.fractionLength(2)))
