@@ -155,3 +155,43 @@ struct ExtraPluginTests {
         #expect(checks.level("status", item: "port_2") == .critical)
     }
 }
+
+struct HistoryRangeTests {
+    private let history = History(
+        timestamps: [0, 1000, 2000, 3000], series: ["total": [1, 2, nil, 4]],
+        itemSeries: ["cpu_percent": ["a": [1, 1, 1, 1], "b": [nil, 9, nil, 1], "c": [nil, nil, nil, nil]]])
+
+    @Test func keepsOnlyTheLastPart() {
+        let recent = history.last(.seconds(1500))
+        #expect(recent.timestamps == [2000, 3000])
+        #expect(recent.series["total"] == [nil, 4])
+        #expect(recent.itemSeries["cpu_percent"]?["b"] == [nil, 1])
+        #expect(history.last(nil) == history)
+        #expect(history.last(.seconds(9000)) == history)
+        #expect(History(timestamps: []).last(.seconds(10)).timestamps.isEmpty)
+    }
+
+    @Test func offersOnlyRangesShorterThanTheHistory() {
+        #expect(history.span == .seconds(3000))
+        #expect(HistoryRange.available(for: history.span) == [.minutes15, .all])
+        #expect(HistoryRange.available(for: .seconds(10 * 3600)) == [.minutes15, .hour, .hours6, .all])
+        #expect(HistoryRange.available(for: .zero) == [.all])
+    }
+
+    @Test func startsWithTheBusiestItem() {
+        #expect(history.busiestItem(for: "cpu_percent") == "b")
+        #expect(history.busiestItem(for: "mem") == nil)
+    }
+
+    @Test func offersPhysicalInterfacesOnly() {
+        func set(_ names: [String]) -> HistorySet {
+            var set = HistorySet()
+            set.network = History(
+                timestamps: [1],
+                itemSeries: ["bytes_recv": Dictionary(uniqueKeysWithValues: names.map { ($0, [1]) })])
+            return set
+        }
+        #expect(set(["lo", "eth0", "veth12", "docker0", "wlan0"]).networkInterfaces == ["eth0", "wlan0"])
+        #expect(set(["lo", "wg0"]).networkInterfaces == ["wg0"])
+    }
+}

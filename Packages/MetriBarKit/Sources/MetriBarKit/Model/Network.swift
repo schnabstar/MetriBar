@@ -42,8 +42,11 @@ extension NetworkInterface {
     }
 
     public var isLoopback: Bool {
-        guard let interfaceName else { return false }
-        return interfaceName == "lo" || interfaceName.hasPrefix("lo0")
+        interfaceName.map(Self.isLoopback) ?? false
+    }
+
+    static func isLoopback(_ name: String) -> Bool {
+        name == "lo" || name.hasPrefix("lo0")
     }
 
     /// Whether the interface carries traffic that a physical interface
@@ -51,10 +54,14 @@ extension NetworkInterface {
     /// containers and virtual machines. Told by its name, the only hint
     /// Glances gives.
     public var isVirtual: Bool {
-        guard let name = interfaceName?.lowercased() else { return false }
+        interfaceName.map(Self.isVirtual) ?? false
+    }
+
+    static func isVirtual(_ name: String) -> Bool {
+        let name = name.lowercased()
         // VLANs (eth0.10) and the container side of a pair (veth1a2b@if7).
         if name.contains(".") || name.contains("@") { return true }
-        return Self.virtualPrefixes.contains { name.hasPrefix($0) }
+        return virtualPrefixes.contains { name.hasPrefix($0) }
             || name.wholeMatch(of: /(br|bond|team|vlan|wg|tun|tap|ppp|zt|bridge|dummy|gif|stf)\d+/) != nil
     }
 

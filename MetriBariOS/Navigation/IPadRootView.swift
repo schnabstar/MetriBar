@@ -83,7 +83,7 @@ struct IPadRootView: View {
             get: { model.dashboardSection },
             set: { if let section = $0 { model.dashboardSection = section } }
         )
-        return List(DashboardSection.allCases, selection: selection) { section in
+        return List(DashboardSection.available(in: monitor.snapshot), selection: selection) { section in
             Label(section.title, systemImage: section.systemImage)
                 .tag(section)
         }
@@ -145,12 +145,19 @@ private struct IPadDetailView: View {
                 .background(DashboardCardStyle.background)
         case .storage:
             StorageView(monitor: monitor)
+                .background(DashboardCardStyle.background)
         case .network:
             NetworkView(monitor: monitor)
+        case .ports:
+            PortsView(monitor: monitor)
+        case .virtualMachines:
+            VirtualMachinesView(monitor: monitor)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DashboardCardStyle.background)
         case .processes:
             ProcessesView(monitor: monitor)
         case .containers:
-            IPadContainersView(monitor: monitor)
+            ContainersView(monitor: monitor)
         case .alerts:
             AlertsView(monitor: monitor)
         }

@@ -96,7 +96,6 @@ public struct HistorySet: Sendable, Equatable {
     public var memory: History?
     public var load: History?
     public var network: History?
-
     public var fileSystems: History?
     public var diskIO: History?
     public var containers: History?
@@ -108,6 +107,21 @@ public struct HistorySet: Sendable, Equatable {
     /// the charts cover.
     public var timestamps: [Double]? {
         [cpu, memory, load, network].compactMap { $0?.timestamps }.first { !$0.isEmpty }
+    }
+
+    /// The longest period one of the plugins covers. Glances keeps a number
+    /// of values, so plugins it reads less often reach further back.
+    public var span: Duration {
+        let spans = [cpu, memory, load, network, fileSystems, diskIO, containers, gpus].compactMap { $0?.span }
+        return spans.max() ?? .zero
+    }
+
+    /// The interfaces to offer: without the loopback, and without virtual
+    /// ones unless there is nothing else.
+    public var networkInterfaces: [String] {
+        let names = (network?.items(for: "bytes_recv") ?? []).filter { !NetworkInterface.isLoopback($0) }
+        let physical = names.filter { !NetworkInterface.isVirtual($0) }
+        return physical.isEmpty ? names : physical
     }
 
     /// CPU usage over time: Glances' `total`, which matches the CPU value of

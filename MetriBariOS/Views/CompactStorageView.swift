@@ -27,6 +27,16 @@ struct CompactStorageView: View {
                         }
                     }
                 }
+                let snapshot = monitor.snapshot
+                if snapshot.raidArrays?.items.isEmpty == false {
+                    Section("RAID") { RAIDRows(snapshot: snapshot) }
+                }
+                if snapshot.smartDevices?.items.isEmpty == false {
+                    Section("Disk Health") { SMARTRows(snapshot: snapshot) }
+                }
+                if snapshot.folders?.items.isEmpty == false {
+                    Section("Folders") { FolderRows(snapshot: snapshot) }
+                }
             }
             .monospacedDigit()
         }

@@ -19,7 +19,7 @@ struct IOSCommands: Commands {
         }
         CommandGroup(before: .toolbar) {
             Group {
-                ForEach(DashboardSection.allCases) { section in
+                ForEach(DashboardSection.available(in: monitor?.snapshot)) { section in
                     Button(section.title) { model.dashboardSection = section }
                         .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
                 }

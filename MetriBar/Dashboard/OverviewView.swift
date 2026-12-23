@@ -20,7 +20,7 @@ struct OverviewContent: View {
     private var snapshot: ServerSnapshot { monitor.snapshot }
 
     private enum Card: Identifiable {
-        case trend, network, sensors, storage, containers, system, alerts
+        case trend, processor, network, sensors, storage, containers, system, alerts
         var id: Self { self }
     }
 
@@ -30,6 +30,7 @@ struct OverviewContent: View {
             CardGrid(items: cards) { card in
                 switch card {
                 case .trend: trendCard
+                case .processor: ProcessorCard(snapshot: snapshot)
                 case .network: networkCard
                 case .sensors: sensorsCard
                 case .storage: storageCard
@@ -46,6 +47,7 @@ struct OverviewContent: View {
     private var cards: [Card] {
         [
             snapshot.lacksPlugin("cpu") && snapshot.lacksPlugin("mem") ? nil : .trend,
+            ProcessorCard.hasContent(snapshot) ? .processor : nil,
             snapshot.lacksPlugin("network") ? nil : .network,
             snapshot.plugins.contains("sensors") ? .sensors : nil,
             snapshot.lacksPlugin("fs") ? nil : .storage,
@@ -324,7 +326,8 @@ struct OverviewContent: View {
 
     private func timeRange(_ history: HistorySet) -> String? {
         guard let timestamps = history.timestamps, let first = timestamps.first, let last = timestamps.last,
-            last > first
+            // The shortest time `Format.duration` can say.
+            last - first >= 60
         else { return nil }
         return String(localized: "last \(Format.duration(.seconds(last - first)))")
     }
@@ -373,7 +376,9 @@ struct Sparkline: View {
             }
         }
         .chartLegend(position: .bottom, alignment: .leading)
-        .frame(height: 110)
+        // At least this high, and as high as its card, whose height the
+        // tallest card of the row decides.
+        .frame(minHeight: 110, idealHeight: 110, maxHeight: .infinity)
     }
 
     private var domain: ClosedRange<Double> {
@@ -384,7 +389,7 @@ struct Sparkline: View {
 
     private func format(_ value: Double?) -> String {
         switch unit {
-        case .percent: Format.percent(value)
+        case .percent, .percentOfCores: Format.percent(value)
         case .number: Format.load(value)
         case .bytesPerSecond: Format.bytesPerSecond(value)
         }
@@ -544,14 +549,15 @@ private struct InfoRow: View {
 }
 
 struct CountPill: View {
-    let count: Int
+    /// `nil` for a state without a number.
+    let count: Int?
     let label: String
     let color: Color
 
     var body: some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text("\(count) \(label)")
+            Text([count.map { "\($0)" }, label].compactMap { $0 }.joined(separator: " "))
                 .font(.caption.weight(.medium))
                 .monospacedDigit()
         }

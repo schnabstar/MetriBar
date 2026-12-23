@@ -8,6 +8,7 @@ struct ProcessesView: View {
     @State private var search = ""
     @State private var selection: ProcessRow.ID?
     @State private var showsCommandLine = false
+    @State private var width = TableWidth.wide
     @SceneStorage("showsProcessInspector") private var showsInspector = false
 
     var body: some View {
@@ -17,9 +18,11 @@ struct ProcessesView: View {
             FeedPlaceholder(monitor: monitor, feed: .processes)
         } else {
             Table(rows, selection: $selection, sortOrder: $sortOrder) {
-                TableColumn("PID", value: \.pid) { Text(String($0.pid)) }
-                    .width(min: 50, ideal: 60)
-                    .alignment(.numeric)
+                if width == .wide {
+                    TableColumn("PID", value: \.pid) { Text(String($0.pid)) }
+                        .width(min: 50, ideal: 60)
+                        .alignment(.numeric)
+                }
                 TableColumn("Name", value: \.name).width(min: 120, ideal: 220)
                 TableColumn("User", value: \.user).width(min: 60, ideal: 90)
                 TableColumn("CPU", value: \.cpu) { Text(Format.percent($0.cpu)) }
@@ -28,9 +31,11 @@ struct ProcessesView: View {
                 TableColumn("Memory", value: \.memory) { Text(Format.percent($0.memory)) }
                     .width(min: 60, ideal: 70)
                     .alignment(.numeric)
-                TableColumn("Resident", value: \.resident) { Text(Format.bytes($0.resident)) }
-                    .width(min: 70, ideal: 80)
-                    .alignment(.numeric)
+                if width == .wide {
+                    TableColumn("Resident", value: \.resident) { Text(Format.bytes($0.resident)) }
+                        .width(min: 70, ideal: 80)
+                        .alignment(.numeric)
+                }
                 // An iPad in portrait has no room for these; the inspector shows them.
                 #if os(macOS)
                     TableColumn("Threads", value: \.threads) { Text(String($0.threads)) }
@@ -40,6 +45,7 @@ struct ProcessesView: View {
                 #endif
             }
             .monospacedDigit()
+            .measuresTableWidth($width)
             .contextMenu(forSelectionType: ProcessRow.ID.self) { ids in
                 if let pid = ids.first, let row = rows.first(where: { $0.id == pid }) {
                     Button("Show Details") { showDetails(pid) }
@@ -58,13 +64,13 @@ struct ProcessesView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    // View › Show Process Details (⌥⌘I) toggles it from the keyboard.
+                    // View › Show Details (⌥⌘I) toggles it from the keyboard.
                     Button("Process Details", systemImage: "sidebar.trailing") { showsInspector.toggle() }
                         .help("Show or hide the details of the selected process")
                 }
             }
             .onChange(of: selection) { showsCommandLine = false }
-            .focusedSceneValue(\.processInspector, $showsInspector)
+            .focusedSceneValue(\.detailInspector, $showsInspector)
         }
     }
 

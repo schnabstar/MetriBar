@@ -9,6 +9,7 @@ struct AlertsView: View {
     @State private var incidentOrder = [
         KeyPathComparator(\IncidentTableRow.rank), KeyPathComparator(\IncidentTableRow.begin, order: .reverse),
     ]
+    @State private var width = TableWidth.wide
     @State private var eventOrder = [KeyPathComparator(\EventTableRow.date, order: .reverse)]
 
     var body: some View {
@@ -37,6 +38,7 @@ struct AlertsView: View {
                     eventTable
                 }
                 .monospacedDigit()
+                .measuresTableWidth($width)
             #endif
         }
     }
@@ -54,8 +56,10 @@ struct AlertsView: View {
             }
             TableColumn("Level", value: \.level) { LevelLabel(level: $0.level) }
                 .width(min: 80, ideal: 100)
-            TableColumn("Peak", value: \.peak) { LevelLabel(level: $0.peak) }
-                .width(min: 80, ideal: 100)
+            if width == .wide {
+                TableColumn("Peak", value: \.peak) { LevelLabel(level: $0.peak) }
+                    .width(min: 80, ideal: 100)
+            }
             TableColumn("Start", value: \.begin) { Text(Format.time($0.beginDate)) }
                 .width(min: 70, ideal: 90)
             TableColumn("End", value: \.end) { row in
@@ -63,7 +67,9 @@ struct AlertsView: View {
                     .foregroundStyle(row.ongoing ? .secondary : .primary)
             }
             .width(min: 70, ideal: 90)
-            TableColumn("Top Processes", value: \.top)
+            if width == .wide {
+                TableColumn("Top Processes", value: \.top)
+            }
         }
         .overlay {
             if incidents.isEmpty {
@@ -79,10 +85,12 @@ struct AlertsView: View {
             TableColumn("Event", value: \.subject)
             TableColumn("Level", value: \.level) { LevelLabel(level: $0.level) }
                 .width(min: 80, ideal: 100)
-            TableColumn("Previous Level", value: \.previousLevel) {
-                Text(AlertText.level($0.previousLevel)).foregroundStyle(.secondary)
+            if width == .wide {
+                TableColumn("Previous Level", value: \.previousLevel) {
+                    Text(AlertText.level($0.previousLevel)).foregroundStyle(.secondary)
+                }
+                .width(min: 80, ideal: 100)
             }
-            .width(min: 80, ideal: 100)
             TableColumn("Value", value: \.value) { Text(Format.number($0.value, fractionDigits: 1)) }
                 .width(min: 50, ideal: 70)
                 .alignment(.numeric)

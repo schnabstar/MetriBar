@@ -149,6 +149,29 @@ private struct ColumnCount: ViewModifier {
     }
 }
 
+/// How many columns a table has room for. A narrow one, such as beside the
+/// sidebars of an iPad in portrait, leaves out the less important columns,
+/// so the numbers in the others are not cut off.
+enum TableWidth {
+    case narrow, wide
+}
+
+extension View {
+    /// Keeps `width` up to date. On the Mac tables scroll sideways and the
+    /// user chooses the width of the columns, so they keep all of them.
+    func measuresTableWidth(_ width: Binding<TableWidth>) -> some View {
+        #if os(iOS)
+            onGeometryChange(for: Bool.self) {
+                $0.size.width >= 700
+            } action: {
+                width.wrappedValue = $0 ? .wide : .narrow
+            }
+        #else
+            self
+        #endif
+    }
+}
+
 /// Placeholder while a feed has not delivered data yet, or when the
 /// server does not publish it.
 struct FeedPlaceholder: View {
@@ -188,7 +211,12 @@ struct PercentCell: View {
     let percent: Double?
     var level: Level = .unknown
 
-    @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 40
+    /// Fits "100 %", so the bars of all rows end at the same position.
+    #if os(macOS)
+        @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 40
+    #else
+        @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 52
+    #endif
 
     var body: some View {
         HStack(spacing: 6) {
@@ -196,7 +224,8 @@ struct PercentCell: View {
                 .frame(minWidth: 40)
             Text(Format.percent(percent))
                 .monospacedDigit()
-                .frame(width: valueWidth, alignment: .trailing)
+                .fixedSize()
+                .frame(minWidth: valueWidth, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Format.percent(percent))

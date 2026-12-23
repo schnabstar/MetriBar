@@ -4,6 +4,7 @@ import SwiftUI
 struct NetworkView: View {
     let monitor: ServerMonitor
 
+    @State private var width = TableWidth.wide
     @State private var interfaceOrder = [KeyPathComparator(\InterfaceRow.received, order: .reverse)]
 
     var body: some View {
@@ -26,16 +27,19 @@ struct NetworkView: View {
                     .alignment(.numeric)
                 TableColumn("Sent", value: \.sent) { Text(Format.bytesPerSecond($0.sent)) }
                     .alignment(.numeric)
-                TableColumn("Total Received", value: \.totalReceived) { Text(Format.bytes($0.totalReceived)) }
-                    .alignment(.numeric)
-                TableColumn("Total Sent", value: \.totalSent) { Text(Format.bytes($0.totalSent)) }
-                    .alignment(.numeric)
+                if width == .wide {
+                    TableColumn("Total Received", value: \.totalReceived) { Text(Format.bytes($0.totalReceived)) }
+                        .alignment(.numeric)
+                    TableColumn("Total Sent", value: \.totalSent) { Text(Format.bytes($0.totalSent)) }
+                        .alignment(.numeric)
+                }
                 TableColumn("Link", value: \.linkSpeed) {
                     Text($0.linkSpeedText)
                 }
                 .alignment(.numeric)
             }
             .monospacedDigit()
+            .measuresTableWidth($width)
             .scrollEdgeEffectStyle(.hard, for: .top)
         }
     }

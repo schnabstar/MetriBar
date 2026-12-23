@@ -7,7 +7,7 @@
     struct AppCommands: Commands {
         let model: AppModel
         @FocusedValue(\.dashboardMonitor) private var monitor
-        @FocusedValue(\.processInspector) private var processInspector
+        @FocusedValue(\.detailInspector) private var detailInspector
 
         var body: some Commands {
             // Show Sidebar (⌃⌘S) in the View menu, with the system's name
@@ -19,7 +19,7 @@
             }
             CommandGroup(before: .toolbar) {
                 Group {
-                    ForEach(DashboardSection.allCases) { section in
+                    ForEach(DashboardSection.available(in: monitor?.snapshot)) { section in
                         Button(section.title) { model.dashboardSection = section }
                             .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
                     }
@@ -28,11 +28,11 @@
                         .keyboardShortcut("r")
                 }
                 .disabled(monitor == nil)
-                Button(processInspector?.wrappedValue == true ? "Hide Process Details" : "Show Process Details") {
-                    processInspector?.wrappedValue.toggle()
+                Button(detailInspector?.wrappedValue == true ? "Hide Details" : "Show Details") {
+                    detailInspector?.wrappedValue.toggle()
                 }
                 .keyboardShortcut("i", modifiers: [.command, .option])
-                .disabled(processInspector == nil)
+                .disabled(detailInspector == nil)
                 Divider()
             }
             CommandGroup(replacing: .help) {

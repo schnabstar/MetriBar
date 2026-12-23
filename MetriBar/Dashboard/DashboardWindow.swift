@@ -10,7 +10,7 @@
     }
 
     /// Sidebar with one collapsible group of sections per server, like the
-    /// accounts and mailboxes in Mail. Eight sections do not fit into the
+    /// accounts and mailboxes in Mail. The sections do not fit into the
     /// toolbar: even the tabs picker of macOS 27 moves into the overflow menu
     /// next to the title.
     struct DashboardWindow: View {
@@ -27,7 +27,7 @@
                 List(selection: selection) {
                     ForEach(model.center.monitors) { monitor in
                         Section(isExpanded: isExpanded(monitor.id)) {
-                            ForEach(DashboardSection.allCases) { section in
+                            ForEach(DashboardSection.available(in: monitor.snapshot)) { section in
                                 Label(section.title, systemImage: section.systemImage)
                                     .tag(DashboardDestination(serverID: monitor.id, section: section))
                             }
@@ -149,9 +149,11 @@
             case .history: HistoryView(monitor: monitor)
             case .storage: StorageView(monitor: monitor)
             case .network: NetworkView(monitor: monitor)
+            case .ports: PortsView(monitor: monitor)
             case .sensors: SensorsView(monitor: monitor)
             case .processes: ProcessesView(monitor: monitor)
             case .containers: ContainersView(monitor: monitor)
+            case .virtualMachines: VirtualMachinesView(monitor: monitor)
             case .alerts: AlertsView(monitor: monitor)
             }
         }

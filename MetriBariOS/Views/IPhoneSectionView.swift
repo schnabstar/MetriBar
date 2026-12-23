@@ -32,6 +32,12 @@ struct IPhoneSectionView: View {
             CompactStorageView(monitor: monitor)
         case .network:
             CompactNetworkView(monitor: monitor)
+        case .ports:
+            PortsView(monitor: monitor)
+        case .virtualMachines:
+            VirtualMachinesView(monitor: monitor)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DashboardCardStyle.background)
         case .sensors:
             CompactSensorsView(monitor: monitor)
         case .processes:

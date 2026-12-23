@@ -8,6 +8,7 @@ struct StorageView: View {
 
     @State private var fileSystemOrder = [KeyPathComparator(\FileSystemRow.percent, order: .reverse)]
     @State private var diskOrder = [KeyPathComparator(\DiskRow.name)]
+    @State private var width = TableWidth.wide
 
     var body: some View {
         if monitor.snapshot.lacksPlugin("fs"), monitor.snapshot.lacksPlugin("diskio") {
@@ -25,6 +26,10 @@ struct StorageView: View {
                         diskTable
                             .frame(minHeight: 100)
                     }
+                    if StorageHealthCards.hasContent(monitor.snapshot) {
+                        healthCards
+                            .frame(minHeight: 120, idealHeight: 220)
+                    }
                 }
                 .monospacedDigit()
                 .scrollEdgeEffectStyle(.hard, for: .top)
@@ -32,8 +37,10 @@ struct StorageView: View {
                 VStack(spacing: 16) {
                     if showsFileSystems { fileSystemTable }
                     if showsDisks { diskTable }
+                    if StorageHealthCards.hasContent(monitor.snapshot) { healthCards }
                 }
                 .monospacedDigit()
+                .measuresTableWidth($width)
             #endif
         }
     }
@@ -41,11 +48,20 @@ struct StorageView: View {
     private var showsFileSystems: Bool { !monitor.snapshot.lacksPlugin("fs") }
     private var showsDisks: Bool { !monitor.snapshot.lacksPlugin("diskio") }
 
+    private var healthCards: some View {
+        ScrollView {
+            StorageHealthCards(snapshot: monitor.snapshot)
+                .padding()
+        }
+    }
+
     private var fileSystemTable: some View {
         Table(FileSystemRow.rows(monitor.snapshot).sorted(using: fileSystemOrder), sortOrder: $fileSystemOrder) {
             TableColumn("Mount Point", value: \.mount).width(min: 120, ideal: 180)
-            TableColumn("Device", value: \.device)
-            TableColumn("Type", value: \.type).width(min: 50, ideal: 60)
+            if width == .wide {
+                TableColumn("Device", value: \.device)
+                TableColumn("Type", value: \.type).width(min: 50, ideal: 60)
+            }
             TableColumn("Used", value: \.used) { Text(Format.bytes($0.used)) }
                 .width(min: 70, ideal: 80)
                 .alignment(.numeric)
@@ -64,14 +80,16 @@ struct StorageView: View {
                 .alignment(.numeric)
             TableColumn("Write", value: \.writeBytes) { Text(Format.bytesPerSecond($0.writeBytes)) }
                 .alignment(.numeric)
-            TableColumn("Read IOPS", value: \.readCount) {
-                Text(Format.number($0.readCount, fractionDigits: 1))
+            if width == .wide {
+                TableColumn("Read IOPS", value: \.readCount) {
+                    Text(Format.number($0.readCount, fractionDigits: 1))
+                }
+                .alignment(.numeric)
+                TableColumn("Write IOPS", value: \.writeCount) {
+                    Text(Format.number($0.writeCount, fractionDigits: 1))
+                }
+                .alignment(.numeric)
             }
-            .alignment(.numeric)
-            TableColumn("Write IOPS", value: \.writeCount) {
-                Text(Format.number($0.writeCount, fractionDigits: 1))
-            }
-            .alignment(.numeric)
             TableColumn("Latency", value: \.latency) {
                 Text("\(Format.number($0.latency, fractionDigits: 1)) ms")
             }

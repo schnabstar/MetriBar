@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ h in use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ h in Betrieb"
+          }
+        }
+      }
+    },
     "%@ MB/s" : {
       "localizations" : {
         "de" : {
@@ -145,6 +155,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ U/min"
+          }
+        }
+      }
+    },
+    "%@ worn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ abgenutzt"
           }
         }
       }
@@ -281,6 +301,16 @@
         }
       }
     },
+    "%lld of %lld disks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Platten"
+          }
+        }
+      }
+    },
     "%lld processes" : {
       "localizations" : {
         "en" : {
@@ -333,22 +363,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld · %2$lld running · %3$lld threads"
-          }
-        }
-      }
-    },
-    "%lld %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld %2$@"
           }
         }
       }
@@ -505,12 +519,22 @@
         }
       }
     },
+    "Active" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv"
+          }
+        }
+      }
+    },
     "Active Alerts" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktive Alerts"
+            "value" : "Aktive Warnungen"
           }
         }
       }
@@ -590,7 +614,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alerts"
+            "value" : "Warnungen"
           }
         }
       }
@@ -621,6 +645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Server"
+          }
+        }
+      }
+    },
+    "All SMART Values" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle SMART-Werte"
           }
         }
       }
@@ -1153,6 +1187,16 @@
         }
       }
     },
+    "CPU Cores" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU-Kerne"
+          }
+        }
+      }
+    },
     "CPU usage" : {
       "localizations" : {
         "de" : {
@@ -1213,6 +1257,16 @@
         }
       }
     },
+    "Degraded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht vollständig"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
@@ -1269,6 +1323,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laufwerk"
+          }
+        }
+      }
+    },
+    "Disk Health" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustand der Laufwerke"
           }
         }
       }
@@ -1433,6 +1497,16 @@
         }
       }
     },
+    "Entire History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamter Verlauf"
+          }
+        }
+      }
+    },
     "Event" : {
       "localizations" : {
         "de" : {
@@ -1504,6 +1578,16 @@
       }
     },
     "Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner"
+          }
+        }
+      }
+    },
+    "Folders" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1639,6 +1723,26 @@
         }
       }
     },
+    "Glances cannot read this folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances kann diesen Ordner nicht lesen."
+          }
+        }
+      }
+    },
+    "Glances finds the machines of libvirt (virsh) and Multipass." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances findet die Maschinen von libvirt (virsh) und Multipass."
+          }
+        }
+      }
+    },
     "Glances is still collecting its first values." : {
       "localizations" : {
         "de" : {
@@ -1749,6 +1853,16 @@
         }
       }
     },
+    "Glances tests the ports and web addresses in the [ports] section of glances.conf." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glances prüft die Ports und Webadressen aus dem Abschnitt [ports] der glances.conf."
+          }
+        }
+      }
+    },
     "GPU" : {
       "localizations" : {
         "de" : {
@@ -1779,12 +1893,12 @@
         }
       }
     },
-    "Hide Process Details" : {
+    "Hide Details" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prozessdetails ausblenden"
+            "value" : "Details ausblenden"
           }
         }
       }
@@ -1839,6 +1953,16 @@
         }
       }
     },
+    "I/O Wait" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I/O-Wartezeit"
+          }
+        }
+      }
+    },
     "Image" : {
       "localizations" : {
         "de" : {
@@ -1865,6 +1989,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Hintergrund"
+          }
+        }
+      }
+    },
+    "Inactive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inaktiv"
           }
         }
       }
@@ -1939,6 +2073,36 @@
         }
       }
     },
+    "Last 15 Minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 15 Minuten"
+          }
+        }
+      }
+    },
+    "Last 24 Hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 24 Stunden"
+          }
+        }
+      }
+    },
+    "Last 6 Hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 6 Stunden"
+          }
+        }
+      }
+    },
     "Last checked %@" : {
       "localizations" : {
         "de" : {
@@ -1955,6 +2119,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letzte Daten vor %@"
+          }
+        }
+      }
+    },
+    "Last Hour" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Stunde"
           }
         }
       }
@@ -1995,6 +2169,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grenzwert"
+          }
+        }
+      }
+    },
+    "Limit %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grenze %@"
           }
         }
       }
@@ -2505,7 +2689,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine aktiven Alerts"
+            "value" : "Keine aktiven Warnungen"
           }
         }
       }
@@ -2515,7 +2699,17 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Alerts"
+            "value" : "Keine Warnungen"
+          }
+        }
+      }
+    },
+    "No answer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Antwort"
           }
         }
       }
@@ -2596,6 +2790,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Netzwerkverbindung"
+          }
+        }
+      }
+    },
+    "No Port Checks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Portprüfungen"
           }
         }
       }
@@ -2690,6 +2894,16 @@
         }
       }
     },
+    "No Virtual Machines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine virtuellen Maschinen"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "de" : {
@@ -2716,6 +2930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht überwacht"
+          }
+        }
+      }
+    },
+    "Not tested yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht geprüft"
           }
         }
       }
@@ -3040,6 +3264,26 @@
         }
       }
     },
+    "Period" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum"
+          }
+        }
+      }
+    },
+    "Period shown in the charts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum der Diagramme"
+          }
+        }
+      }
+    },
     "PID" : {
       "localizations" : {
         "de" : {
@@ -3072,6 +3316,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugin nicht aktiv"
+          }
+        }
+      }
+    },
+    "Port Checks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portprüfungen"
           }
         }
       }
@@ -3746,6 +4000,16 @@
         }
       }
     },
+    "Show all SMART values of this disk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle SMART-Werte dieses Laufwerks zeigen"
+          }
+        }
+      }
+    },
     "Show Command Line" : {
       "localizations" : {
         "de" : {
@@ -3776,22 +4040,22 @@
         }
       }
     },
+    "Show or hide the details of the selected container" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details des ausgewählten Containers ein- oder ausblenden"
+          }
+        }
+      }
+    },
     "Show or hide the details of the selected process" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details des ausgewählten Prozesses ein- oder ausblenden"
-          }
-        }
-      }
-    },
-    "Show Process Details" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prozessdetails einblenden"
           }
         }
       }
@@ -3925,6 +4189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur Statussymbol"
+          }
+        }
+      }
+    },
+    "Steal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steal"
           }
         }
       }
@@ -4914,6 +5188,16 @@
         }
       }
     },
+    "Value %@ · worst %@ · limit %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert %1$@ · schlechtester %2$@ · Grenze %3$@"
+          }
+        }
+      }
+    },
     "Value %lld" : {
       "localizations" : {
         "de" : {
@@ -4991,6 +5275,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Virtuelle Maschine"
+          }
+        }
+      }
+    },
+    "Virtual Machines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuelle Maschinen"
           }
         }
       }

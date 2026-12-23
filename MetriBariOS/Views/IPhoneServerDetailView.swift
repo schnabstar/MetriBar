@@ -95,14 +95,14 @@ private struct SectionLinks: View {
     }
 
     private var sections: [DashboardSection] {
-        DashboardSection.allCases.filter { $0 != .overview }
+        DashboardSection.available(in: monitor.snapshot).filter { $0 != .overview }
     }
 
     /// A word or number per section, like the values in Settings.
     private func summary(_ section: DashboardSection) -> String? {
         let snapshot = monitor.snapshot
         switch section {
-        case .overview, .history, .network, .sensors:
+        case .overview, .history, .network, .ports, .sensors, .virtualMachines:
             return nil
         case .storage:
             let count = snapshot.fileSystems?.items.count

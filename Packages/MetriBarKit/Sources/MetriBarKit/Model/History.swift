@@ -95,4 +95,53 @@ public struct History: Decodable, Sendable, Equatable {
     public func items(for field: String) -> [String] {
         itemSeries[field]?.keys.sorted() ?? []
     }
+
+    /// The item with the highest average of `field`, to start with.
+    public func busiestItem(for field: String) -> String? {
+        func average(_ values: [Double?]) -> Double {
+            let values = values.compactMap { $0 }
+            return values.isEmpty ? -1 : values.reduce(0, +) / Double(values.count)
+        }
+        return items(for: field).max { average(itemSeries[field]?[$0] ?? []) < average(itemSeries[field]?[$1] ?? []) }
+    }
+
+    /// The time from the first to the last value.
+    public var span: Duration {
+        guard let first = timestamps.first, let last = timestamps.last, last > first else { return .zero }
+        return .seconds(last - first)
+    }
+
+    /// Only the values of the last `duration` before the newest one.
+    public func last(_ duration: Duration?) -> History {
+        guard let duration, let end = timestamps.last else { return self }
+        let start = end - Double(duration.components.seconds)
+        guard let index = timestamps.firstIndex(where: { $0 >= start }), index > 0 else { return self }
+        func trim(_ values: [Double?]) -> [Double?] { Array(values.dropFirst(index)) }
+        return History(
+            timestamps: Array(timestamps.dropFirst(index)), series: series.mapValues(trim),
+            itemSeries: itemSeries.mapValues { $0.mapValues(trim) })
+    }
+}
+
+/// The period the charts show.
+public enum HistoryRange: String, CaseIterable, Identifiable, Sendable {
+    case minutes15, hour, hours6, day, all
+
+    public var id: Self { self }
+
+    /// `nil` for everything Glances keeps.
+    public var duration: Duration? {
+        switch self {
+        case .minutes15: .seconds(15 * 60)
+        case .hour: .seconds(3600)
+        case .hours6: .seconds(6 * 3600)
+        case .day: .seconds(24 * 3600)
+        case .all: nil
+        }
+    }
+
+    /// The ranges that make a difference for a history of this length.
+    public static func available(for span: Duration) -> [HistoryRange] {
+        allCases.filter { range in range.duration.map { $0 < span } ?? true }
+    }
 }
