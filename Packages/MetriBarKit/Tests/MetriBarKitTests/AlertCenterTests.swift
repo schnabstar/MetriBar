@@ -73,6 +73,100 @@ struct AlertCenterTests {
         #expect(box.notices.map(\.event) == [.raised])
     }
 
+    // MARK: - Background refresh
+
+    private func criticalCPU() {
+        server.override(
+            "/api/5/cpu", with: .json(#"{"total": 97, "_levels": {"total": {"level": "critical", "prominent": true}}}"#)
+        )
+    }
+
+    private func pausedCenter() -> MonitorCenter {
+        let center = MonitorCenter(clock: clock) { [server] _ in server.client() }
+        center.apply([config])
+        center.handle(.willSleep)
+        return center
+    }
+
+    /// The hold time is longer than a background refresh, so there it is
+    /// enough that a problem is still there at a second look.
+    @Test func aBackgroundRefreshReportsAfterASecondLook() async {
+        criticalCPU()
+        let monitors = pausedCenter()
+        let box = Box()
+        let alerts = makeCenter(monitors.monitors, box: box, hold: 600)
+
+        var answered = await monitors.pollOnce()
+        #expect(answered == [config.id])
+        #expect(alerts.evaluateInBackground(answered: answered))
+        #expect(box.notices.isEmpty)
+
+        box.date.addTimeInterval(AlertCenter.backgroundHoldTime + 2)
+        answered = await monitors.pollOnce(only: answered)
+        #expect(!alerts.evaluateInBackground(answered: answered))
+        #expect(box.notices.map(\.event) == [.raised])
+        // It does not go on by itself.
+        #expect(server.count("/api/5/cpu") == 2)
+    }
+
+    @Test func aBackgroundRefreshNeedsNoSecondLookWithoutAProblem() async {
+        let monitors = pausedCenter()
+        let box = Box()
+        let alerts = makeCenter(monitors.monitors, box: box, hold: 600)
+        let answered = await monitors.pollOnce()
+        #expect(!alerts.evaluateInBackground(answered: answered))
+        #expect(box.notices.isEmpty)
+    }
+
+    /// On the way, the servers at home are not down, only out of reach.
+    @Test func aBackgroundRefreshReportsNoServerAsOffline() async {
+        server.goOffline(.cannotFindHost)
+        let monitors = pausedCenter()
+        let box = Box()
+        let alerts = makeCenter(monitors.monitors, box: box)
+        for _ in 0..<3 {
+            let answered = await monitors.pollOnce()
+            #expect(answered.isEmpty)
+            #expect(!alerts.evaluateInBackground(answered: answered))
+            box.date.addTimeInterval(1800)
+        }
+        #expect(box.notices.isEmpty)
+    }
+
+    /// The system ends an app in the background at any time.
+    @Test func theSavedStateKeepsAProblemFromBeingReportedTwice() async throws {
+        criticalCPU()
+        let monitors = pausedCenter()
+        let box = Box()
+        let first = makeCenter(monitors.monitors, box: box)
+        let answered = await monitors.pollOnce()
+        _ = first.evaluateInBackground(answered: answered)
+        #expect(box.notices.count == 1)
+
+        let second = makeCenter(monitors.monitors, box: box)
+        second.restore(try #require(first.savedState))
+        box.date.addTimeInterval(3600)
+        _ = await monitors.pollOnce()
+        // The monitors stamp their feeds with the real time.
+        box.date = Date()
+        _ = second.evaluateInBackground(answered: answered)
+        #expect(box.notices.count == 1)
+
+        second.restore(Data("nonsense".utf8))
+        _ = second.evaluateInBackground(answered: answered)
+        #expect(box.notices.count == 1)
+    }
+
+    @Test func theLoopPausesWhileTheDeviceSleeps() {
+        let center = makeCenter([], box: Box())
+        center.start()
+        center.handle(.willSleep)
+        #expect(!center.isRunning)
+        center.handle(.didWake)
+        #expect(center.isRunning)
+        center.stop()
+    }
+
     @Test func healthyServersAreQuiet() async {
         let monitor = await makeMonitor()
         defer { monitor.stop() }

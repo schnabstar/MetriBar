@@ -32,6 +32,9 @@ extension Level: Decodable {
     }
 }
 
+/// Only for what MetriBar stores itself; nothing is ever sent to a server.
+extension Level: Encodable {}
+
 /// One entry of a `_levels` object, for example
 /// `{"level": "warning", "prominent": true}`.
 public struct LevelInfo: Sendable, Hashable, Decodable {

@@ -689,6 +689,16 @@
         }
       }
     },
+    "Background App Refresh is turned off for MetriBar. Problems are reported only while it is open." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Hintergrundaktualisierung ist für MetriBar ausgeschaltet. Probleme werden nur gemeldet, solange die App geöffnet ist."
+          }
+        }
+      }
+    },
     "Batteries" : {
       "localizations" : {
         "de" : {
@@ -2404,12 +2414,12 @@
         }
       }
     },
-    "MetriBar asks your servers only while it is open. It collects no data and sends nothing to anyone else." : {
+    "MetriBar asks your servers while it is open. With notifications or a widget, it also does so now and then in the background, when the system allows it. It collects no data and sends nothing to anyone else." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MetriBar fragt deine Server nur ab, solange die App geöffnet ist. Sie sammelt keine Daten und sendet nichts an andere."
+            "value" : "MetriBar fragt deine Server ab, solange die App geöffnet ist. Mit Mitteilungen oder einem Widget geschieht das ab und zu auch im Hintergrund, wenn das System es zulässt. MetriBar sammelt keine Daten und sendet nichts an andere."
           }
         }
       }
@@ -2434,12 +2444,12 @@
         }
       }
     },
-    "MetriBar creates local notifications on this device from what your servers report. Nothing is sent anywhere. You can turn off single servers in their settings." : {
+    "MetriBar creates local notifications on this device from what your servers report. Nothing is sent anywhere. While MetriBar is closed, the system lets it look at your servers only now and then, often less than once an hour. A problem can be reported late then, and servers that cannot be reached are not reported at all. You can turn off single servers in their settings." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MetriBar erzeugt Mitteilungen auf diesem Gerät aus dem, was deine Server melden. Es wird nichts versendet. Einzelne Server kannst du in ihren Einstellungen ausschalten."
+            "value" : "MetriBar erzeugt lokale Mitteilungen auf diesem Gerät aus dem, was deine Server melden. Es wird nichts versendet. Solange MetriBar geschlossen ist, darf die App nur ab und zu nach deinen Servern sehen, oft seltener als einmal pro Stunde. Ein Problem kann dann verspätet gemeldet werden, und nicht erreichbare Server werden gar nicht gemeldet. Einzelne Server kannst du in ihren Einstellungen ausschalten."
           }
         }
       }

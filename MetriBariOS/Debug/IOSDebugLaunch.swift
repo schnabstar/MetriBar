@@ -1,6 +1,7 @@
 #if DEBUG
     import MetriBarKit
     import SwiftUI
+    import UIKit
 
     /// Development tool for checking screens in the simulator with demo data.
     /// Launch with `-MetriBarDemo 1` to use a throwaway model with the demo
@@ -29,6 +30,17 @@
                 model.dashboardSection = section
             }
             return model
+        }
+
+        /// `-MetriBarFakeBackgroundRefresh 1` runs the background refresh right
+        /// after the app left the screen. The simulator never does it by itself.
+        static func fakeBackgroundRefresh(for model: AppModel) {
+            guard UserDefaults.standard.bool(forKey: "MetriBarFakeBackgroundRefresh") else { return }
+            let id = UIApplication.shared.beginBackgroundTask()
+            Task {
+                await BackgroundRefresh.run(for: model)
+                UIApplication.shared.endBackgroundTask(id)
+            }
         }
 
         /// `-MetriBarScreen thresholds|notifications|add-server|new-rule`

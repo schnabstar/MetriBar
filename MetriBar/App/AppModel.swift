@@ -68,6 +68,7 @@ final class AppModel {
     private enum Keys {
         static let preferences = "preferences"
         static let selectedServer = "selectedServer"
+        static let alertState = "alertState"
     }
 
     init(
@@ -101,6 +102,10 @@ final class AppModel {
         widgets = WidgetBridge(
             directory: deliversNotifications ? WidgetBridge.groupDirectory : nil,
             monitors: { [center] in center.monitors })
+        #if os(iOS)
+            // The system ends the app in the background; the Mac app runs all the time.
+            if deliversNotifications, let data = defaults.data(forKey: Keys.alertState) { alerts.restore(data) }
+        #endif
         servers = configStore.load()
         rules = ruleStore.load()
         center.setRules(rules)
@@ -110,6 +115,9 @@ final class AppModel {
             events.start { [weak self] event in
                 self?.center.handle(event)
                 self?.alerts.handle(event)
+                #if os(iOS)
+                    if event == .willSleep { self?.saveAlertState() }
+                #endif
             }
         }
         if deliversNotifications {
@@ -207,6 +215,41 @@ final class AppModel {
         if preferences.notifications.isEnabled || widgets.isActive { feeds.insert(.storage) }
         center.setExtraBackgroundFeeds(feeds)
     }
+
+    #if os(iOS)
+        /// Whether there is a reason to look at the servers while the app is
+        /// not on screen: notifications or a widget.
+        var needsBackgroundRefresh: Bool {
+            servers.contains(where: \.isEnabled) && (preferences.notifications.isEnabled || widgets.isActive)
+        }
+
+        /// One look at the servers when the system grants the app some time
+        /// in the background: about half a minute, when the system sees fit.
+        ///
+        /// - Parameter isInBackground: Asked before every step, because the
+        ///   user can open the app at any time, which then polls by itself.
+        func refreshInBackground(isInBackground: @MainActor () -> Bool) async {
+            guard isInBackground() else { return }
+            // The system may have just launched the app, which starts polling.
+            center.handle(.willSleep)
+            alerts.handle(.willSleep)
+            defer { saveAlertState() }
+
+            var answered = await center.pollOnce()
+            await widgets.refresh()
+            guard alerts.evaluateInBackground(answered: answered) else { return }
+            // A new problem: is it still there in a moment?
+            try? await Task.sleep(for: .seconds(AlertCenter.backgroundHoldTime + 2))
+            guard !Task.isCancelled, isInBackground() else { return }
+            answered = await center.pollOnce(only: answered)
+            _ = alerts.evaluateInBackground(answered: answered)
+        }
+
+        private func saveAlertState() {
+            guard deliversNotifications else { return }
+            defaults.set(preferences.notifications.isEnabled ? alerts.savedState : nil, forKey: Keys.alertState)
+        }
+    #endif
 
     /// Turns notifications on or off. Turning them on asks the system for
     /// permission the first time.

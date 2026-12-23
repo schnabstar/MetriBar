@@ -147,8 +147,25 @@ public final class ServerMonitor: Identifiable {
     /// server rejected the credentials or the version; use `refresh()`.
     public func resume() {
         guard isRunning, !isHalted else { return }
+        // The time since the last look in the background was not observed.
+        if isPaused { ruleEvaluator.suspend() }
         isPaused = false
         reschedule(pollNow: true)
+    }
+
+    /// Fetches the background feeds once and does not go on polling, for a
+    /// background refresh while the app is not on screen. Call `resume()` to
+    /// continue.
+    ///
+    /// - Returns: Whether the server answered.
+    public func pollOnce() async -> Bool {
+        guard config.isEnabled, !isHalted else { return false }
+        isRunning = true
+        isPaused = true
+        loopTask?.cancel()
+        loopTask = nil
+        await poll(backgroundFeeds)
+        return !Task.isCancelled && state == .connected
     }
 
     /// Polls immediately and reads the plugin list again. Also retries after
@@ -275,7 +292,7 @@ public final class ServerMonitor: Identifiable {
             guard await sleep(for: currentInterval) else { return }
         }
         while !Task.isCancelled {
-            await poll()
+            await poll(backgroundFeeds.union(subscriptions.keys))
             if Task.isCancelled || isHalted { return }
             guard await sleep(for: nextDelay()) else { return }
         }
@@ -298,9 +315,8 @@ public final class ServerMonitor: Identifiable {
         return max(backoff, retryAfter ?? .zero)
     }
 
-    private func dueFeeds() -> [Feed] {
-        let active = backgroundFeeds.union(subscriptions.keys)
-        return Feed.allCases.filter { feed in
+    private func dueFeeds(of active: Set<Feed>) -> [Feed] {
+        Feed.allCases.filter { feed in
             guard active.contains(feed) else { return false }
             guard feed.isHistory else { return true }
             // A server without history would answer every request with 404.
@@ -317,7 +333,7 @@ public final class ServerMonitor: Identifiable {
         return abs(now().timeIntervalSince(lastHandshake)) >= settings.handshakeInterval / .seconds(1)
     }
 
-    private func poll() async {
+    private func poll(_ active: Set<Feed>) async {
         if case .idle = state { state = .connecting }
         if isHandshakeDue {
             guard await handshake() else { return }
@@ -327,7 +343,7 @@ public final class ServerMonitor: Identifiable {
         let plugins = snapshot.plugins
         let settings = settings
         let results = await withTaskGroup(of: (Feed, Result<SnapshotUpdate, GlancesError>).self) { group in
-            for feed in dueFeeds() {
+            for feed in dueFeeds(of: active) {
                 group.addTask {
                     (feed, await Self.fetch(feed, client: client, plugins: plugins, settings: settings))
                 }

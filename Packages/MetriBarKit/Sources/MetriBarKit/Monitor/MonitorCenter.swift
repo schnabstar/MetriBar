@@ -96,6 +96,37 @@ public final class MonitorCenter {
         }
     }
 
+    /// Polls every server once, for a background refresh, and leaves polling
+    /// paused.
+    ///
+    /// - Parameters:
+    ///   - ids: Only these servers; `nil` for all.
+    ///   - timeout: How long to wait for a server. The time of a background
+    ///     refresh is short, and one that is off must not use it up.
+    /// - Returns: The servers that answered.
+    public func pollOnce(only ids: Set<UUID>? = nil, timeout: Duration = .seconds(8)) async -> Set<UUID> {
+        let clock = clock
+        return await withTaskGroup(of: UUID?.self) { group in
+            for monitor in monitors where ids?.contains(monitor.id) ?? true {
+                group.addTask {
+                    await withTaskGroup(of: Bool.self) { race in
+                        race.addTask { await monitor.pollOnce() }
+                        race.addTask {
+                            try? await clock.sleep(for: timeout)
+                            return false
+                        }
+                        let answered = await race.next() ?? false
+                        race.cancelAll()
+                        return answered ? monitor.id : nil
+                    }
+                }
+            }
+            var answered: Set<UUID> = []
+            for await case let id? in group { answered.insert(id) }
+            return answered
+        }
+    }
+
     public func handle(_ event: SystemEvent) {
         for monitor in monitors {
             switch event {

@@ -41,6 +41,19 @@ struct NotificationSettingsView: View {
                         #endif
                     }
                 }
+                #if os(iOS)
+                    if settings.isEnabled, UIApplication.shared.backgroundRefreshStatus != .available {
+                        LabeledContent {
+                            Button("Open Settings") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                            }
+                        } label: {
+                            Label(
+                                "Background App Refresh is turned off for MetriBar. Problems are reported only while it is open.",
+                                systemImage: "arrow.clockwise.circle")
+                        }
+                    }
+                #endif
                 Button("Send Test Notification", action: sendTest)
                     .disabled(model.notifier.authorization == .denied)
             } footer: {
@@ -50,7 +63,7 @@ struct NotificationSettingsView: View {
                     )
                 #elseif os(iOS)
                     Text(
-                        "MetriBar creates local notifications on this device from what your servers report. Nothing is sent anywhere. You can turn off single servers in their settings."
+                        "MetriBar creates local notifications on this device from what your servers report. Nothing is sent anywhere. While MetriBar is closed, the system lets it look at your servers only now and then, often less than once an hour. A problem can be reported late then, and servers that cannot be reached are not reported at all. You can turn off single servers in their settings."
                     )
                 #endif
             }

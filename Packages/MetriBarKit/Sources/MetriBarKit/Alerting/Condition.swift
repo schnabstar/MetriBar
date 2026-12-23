@@ -5,7 +5,7 @@ import Foundation
 /// lists them, `AlertEvaluator` decides which changes are worth a
 /// notification.
 public struct Condition: Sendable, Hashable {
-    public enum Kind: String, Sendable, Hashable, CaseIterable {
+    public enum Kind: String, Sendable, Hashable, CaseIterable, Codable {
         case cpu, memory, load
         case container
         case sensor
@@ -97,7 +97,7 @@ extension Condition.Kind {
 }
 
 /// Identifies a condition of one server over time.
-public struct ConditionKey: Hashable, Sendable {
+public struct ConditionKey: Hashable, Sendable, Codable {
     public var serverID: UUID
     public var kind: Condition.Kind
     public var item: String?

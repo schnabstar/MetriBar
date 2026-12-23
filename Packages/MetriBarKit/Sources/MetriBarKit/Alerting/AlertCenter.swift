@@ -9,6 +9,10 @@ import Foundation
 @MainActor
 public final class AlertCenter {
     public static let interval: Duration = .seconds(15)
+    /// How long a problem has to last during a background refresh. The system
+    /// ends one after about half a minute, so the hold time of the settings
+    /// would never be over.
+    public static let backgroundHoldTime: TimeInterval = 10
 
     private var evaluator: AlertEvaluator
     private let clock: any Clock<Duration>
@@ -70,19 +74,50 @@ public final class AlertCenter {
 
     public func handle(_ event: SystemEvent) {
         switch event {
-        case .didWake, .networkChanged: evaluator.noteResume(now: now())
-        case .willSleep: break
+        case .didWake:
+            evaluator.noteResume(now: now())
+            start()
+        case .networkChanged: evaluator.noteResume(now: now())
+        // Nothing polls until the app is back, so the values only get older.
+        case .willSleep: stop()
         }
+    }
+
+    /// What was seen and reported so far, see `AlertEvaluator.savedState`.
+    public var savedState: Data? {
+        evaluator.savedState
+    }
+
+    public func restore(_ data: Data) {
+        evaluator.restore(data)
+    }
+
+    /// One look at the servers that answered during a background refresh.
+    ///
+    /// Servers that did not answer are left out instead of reported as
+    /// offline: an iPad on the way is often in another network, where the
+    /// servers at home cannot be reached.
+    ///
+    /// - Returns: Whether a second look after `backgroundHoldTime` can change
+    ///   something, because a problem was seen for the first time.
+    public func evaluateInBackground(answered: Set<UUID>) -> Bool {
+        guard evaluator.settings.isEnabled else { return false }
+        evaluate(only: answered, holdLimit: Self.backgroundHoldTime)
+        return evaluator.isWaiting
     }
 
     /// One look at all servers.
     public func evaluate() {
+        evaluate(only: nil, holdLimit: .infinity)
+    }
+
+    private func evaluate(only answered: Set<UUID>?, holdLimit: TimeInterval) {
         let date = now()
         let candidates = monitors().filter { $0.config.isEnabled && $0.config.notificationsEnabled }
         evaluator.forget(except: Set(candidates.map(\.id)))
 
         var notices: [AlertNotice] = []
-        for monitor in candidates {
+        for monitor in candidates where answered?.contains(monitor.id) ?? true {
             let isOffline: Bool
             switch monitor.health {
             case .unknown: continue
@@ -94,7 +129,7 @@ public final class AlertCenter {
                 serverID: monitor.id, serverName: monitor.displayName, isOffline: isOffline,
                 conditions: isOffline ? [] : watched.conditions + monitor.ruleConditions,
                 unavailable: watched.unavailable)
-            notices += evaluator.evaluate(observation, now: date)
+            notices += evaluator.evaluate(observation, now: date, holdLimit: holdLimit)
         }
         if !notices.isEmpty { deliver(notices) }
     }

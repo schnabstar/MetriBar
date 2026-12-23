@@ -88,7 +88,7 @@ public struct AlertEvaluator: Sendable {
 
     public var settings: NotificationSettings
 
-    private struct State {
+    private struct State: Codable {
         /// Since when the condition is at or above the chosen level.
         var since: Date?
         /// The level the user was told about, `nil` if they were not.
@@ -104,9 +104,13 @@ public struct AlertEvaluator: Sendable {
     }
 
     /// Takes a look at one server.
+    ///
+    /// - Parameter holdLimit: The longest a problem has to last, whatever the
+    ///   settings say. For looks that are too short to wait, see `AlertCenter`.
     public mutating func evaluate(
-        _ observation: ServerObservation, now: Date, calendar: Calendar = .current
+        _ observation: ServerObservation, now: Date, calendar: Calendar = .current, holdLimit: TimeInterval = .infinity
     ) -> [AlertNotice] {
+        let holdTime = min(settings.holdTime, holdLimit)
         let quiet = settings.quietHours.contains(now, calendar: calendar)
         var notices: [AlertNotice] = []
 
@@ -123,13 +127,13 @@ public struct AlertEvaluator: Sendable {
             guard settings.notifiesOffline else { return [] }
             if let graceUntil, now < graceUntil { return [] }
             let condition = Condition(.offline, level: .critical)
-            if step(offlineKey, active: .critical, hold: settings.holdTime, now: now, quiet: quiet) != nil {
+            if step(offlineKey, active: .critical, hold: holdTime, now: now, quiet: quiet) != nil {
                 emit(.offline, condition)
             }
             return notices
         }
 
-        if step(offlineKey, active: .ok, hold: settings.holdTime, now: now, quiet: quiet) != nil {
+        if step(offlineKey, active: .ok, hold: holdTime, now: now, quiet: quiet) != nil {
             emit(.backOnline, Condition(.offline, level: .ok))
         }
 
@@ -150,7 +154,7 @@ public struct AlertEvaluator: Sendable {
             let isRule = condition.kind == .rule
             let floor = isRule ? Level.warning : settings.threshold.level
             let active = condition.level >= floor ? condition.level : .ok
-            switch step(key, active: active, hold: isRule ? 0 : settings.holdTime, now: now, quiet: quiet) {
+            switch step(key, active: active, hold: isRule ? 0 : holdTime, now: now, quiet: quiet) {
             case .raised?: emit(.raised, condition)
             case .escalated?: emit(.escalated, condition)
             case .recovered?: if settings.notifiesRecovery { emit(.recovered, condition) }
@@ -179,6 +183,36 @@ public struct AlertEvaluator: Sendable {
     public mutating func forget(except serverIDs: Set<UUID>) {
         for key in states.keys where !serverIDs.contains(key.serverID) {
             states[key] = nil
+        }
+    }
+
+    /// Whether a problem has been seen that was not reported yet, because it
+    /// has not lasted long enough or because of the quiet hours.
+    public var isWaiting: Bool {
+        states.values.contains { $0.since != nil && $0.notifiedLevel == nil }
+    }
+
+    // MARK: - Saved state
+
+    private struct Entry: Codable {
+        var key: ConditionKey
+        var state: State
+    }
+
+    /// What was seen and reported so far, for the next launch: without it,
+    /// every launch in the background would report a lasting problem again.
+    public var savedState: Data? {
+        try? JSONEncoder().encode(states.map { Entry(key: $0.key, state: $0.value) })
+    }
+
+    /// Continues with a `savedState`. Data that cannot be read is ignored.
+    public mutating func restore(_ data: Data) {
+        guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return }
+        for entry in entries {
+            var state = entry.state
+            // The app was not running: that is no observation of an outage.
+            if entry.key.kind == .offline { state.since = nil }
+            states[entry.key] = state
         }
     }
 

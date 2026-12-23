@@ -25,15 +25,16 @@ struct MetriBariOSApp: App {
         .commands {
             IOSCommands()
         }
+        // `AppModel` pauses and resumes polling by itself.
         .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active:
-                model.center.handle(.didWake)
-            case .background:
-                model.center.handle(.willSleep)
-            default:
-                break
-            }
+            guard phase == .background else { return }
+            BackgroundRefresh.schedule(for: model)
+            #if DEBUG
+                IOSDebugLaunch.fakeBackgroundRefresh(for: model)
+            #endif
+        }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [model] in
+            await BackgroundRefresh.run(for: model)
         }
     }
 

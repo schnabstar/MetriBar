@@ -48,7 +48,7 @@ struct IOSSettingsView: View {
                 Text("Refresh")
             } footer: {
                 Text(
-                    "MetriBar asks your servers only while it is open. It collects no data and sends nothing to anyone else."
+                    "MetriBar asks your servers while it is open. With notifications or a widget, it also does so now and then in the background, when the system allows it. It collects no data and sends nothing to anyone else."
                 )
             }
 

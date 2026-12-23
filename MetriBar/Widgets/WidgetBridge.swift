@@ -69,6 +69,12 @@ final class WidgetBridge {
         task = nil
     }
 
+    /// Writes the current values now, for a background refresh.
+    func refresh() async {
+        guard store != nil else { return }
+        await tick()
+    }
+
     private func tick() async {
         await refreshActivity()
         guard isActive, let store else { return }
