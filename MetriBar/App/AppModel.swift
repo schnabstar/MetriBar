@@ -237,11 +237,16 @@ final class AppModel {
 
             var answered = await center.pollOnce()
             await widgets.refresh()
-            guard alerts.evaluateInBackground(answered: answered) else { return }
+            let isWaiting = alerts.evaluateInBackground(answered: answered)
+            // Already now: if the system ends the app before the second look,
+            // the next refresh knows since when the problem is there.
+            saveAlertState()
+            guard isWaiting else { return }
             // A new problem: is it still there in a moment?
             try? await Task.sleep(for: .seconds(AlertCenter.backgroundHoldTime + 2))
             guard !Task.isCancelled, isInBackground() else { return }
-            answered = await center.pollOnce(only: answered)
+            // These servers have just answered, so they get less time.
+            answered = await center.pollOnce(only: answered, timeout: .seconds(5))
             _ = alerts.evaluateInBackground(answered: answered)
         }
 

@@ -157,6 +157,25 @@ struct AlertCenterTests {
         #expect(box.notices.count == 1)
     }
 
+    /// The app ended between the two looks: the next refresh does not start
+    /// to count again.
+    @Test func aProblemSeenBeforeTheAppEndedIsReportedAtTheNextLook() async throws {
+        criticalCPU()
+        let monitors = pausedCenter()
+        let box = Box()
+        box.date = Date().addingTimeInterval(-60)
+        let first = makeCenter(monitors.monitors, box: box, hold: 120)
+        let answered = await monitors.pollOnce()
+        #expect(first.evaluateInBackground(answered: answered))
+        #expect(box.notices.isEmpty)
+
+        let second = makeCenter(monitors.monitors, box: box, hold: 120)
+        second.restore(try #require(first.savedState))
+        box.date = Date()
+        #expect(!second.evaluateInBackground(answered: answered))
+        #expect(box.notices.count == 1)
+    }
+
     @Test func theLoopPausesWhileTheDeviceSleeps() {
         let center = makeCenter([], box: Box())
         center.start()
