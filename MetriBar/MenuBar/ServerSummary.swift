@@ -147,7 +147,7 @@ struct ContainerRow: View {
                     .foregroundStyle(.secondary)
                     .frame(width: memoryWidth, alignment: .trailing)
             } else {
-                Text(container.status ?? "–").foregroundStyle(.secondary)
+                Text(container.statusText).foregroundStyle(.secondary)
             }
         }
         .font(.callout)
@@ -167,7 +167,7 @@ struct ContainerRow: View {
     }
 
     private var accessibilityValue: String {
-        var parts = [container.status ?? ""]
+        var parts = [container.statusText]
         if container.isRunning {
             parts.append(String(localized: "CPU \(Format.percent(container.cpuPercent))"))
             parts.append(String(localized: "Memory \(Format.bytes(container.memoryUsage))"))

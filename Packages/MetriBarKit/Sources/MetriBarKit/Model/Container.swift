@@ -62,13 +62,27 @@ public struct ContainerInfo: Decodable, Sendable, Equatable {
 
     /// Whether the container is up, including the health states Glances
     /// reports in place of `running`.
+    ///
+    /// Docker keeps the last health of a container that was stopped, so
+    /// Glances reports such a container as `unhealthy` too. It has no start
+    /// time then, which every running container with a health check has.
     public var isRunning: Bool {
-        guard let status = status?.lowercased() else { return false }
-        return ["running", "healthy", "unhealthy", "starting"].contains(status)
+        switch status?.lowercased() {
+        case "running": true
+        case "healthy", "unhealthy", "starting": startedAt != nil
+        default: false
+        }
     }
 
-    /// Whether a health check reports a problem.
+    /// Whether a health check of the running container reports a problem.
     public var isUnhealthy: Bool {
-        status?.lowercased() == "unhealthy"
+        isRunning && status?.lowercased() == "unhealthy"
+    }
+
+    /// The status to show: `nil` for a stopped container whose status is only
+    /// the health from before it stopped.
+    public var currentStatus: String? {
+        guard !isRunning, ["healthy", "unhealthy", "starting"].contains(status?.lowercased()) else { return status }
+        return nil
     }
 }

@@ -92,6 +92,14 @@ struct ContainersView: View {
     }
 }
 
+extension ContainerInfo {
+    /// The status as Glances reports it, or "stopped" when it is only the
+    /// health from before the container stopped.
+    nonisolated var statusText: String {
+        currentStatus ?? (status == nil ? Format.placeholder : String(localized: "stopped"))
+    }
+}
+
 /// Plain data for the table; `nonisolated` so its key paths are `Sendable`
 /// for `KeyPathComparator` despite the app's `MainActor` default isolation.
 nonisolated struct ContainerTableRow: Identifiable, Sendable {
@@ -117,7 +125,7 @@ nonisolated struct ContainerTableRow: Identifiable, Sendable {
         guard let name = container.name else { return nil }
         id = container.id ?? name
         self.name = name
-        status = container.status ?? ""
+        status = container.statusText
         image = container.imageName ?? ""
         isRunning = container.isRunning
         isUnhealthy = container.isUnhealthy

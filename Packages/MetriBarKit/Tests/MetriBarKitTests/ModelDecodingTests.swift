@@ -88,6 +88,28 @@ struct ModelDecodingTests {
         #expect(containers.items.contains { $0.startDate != nil })
     }
 
+    @Test func stoppedContainersKeepOnlyTheirOldHealth() throws {
+        func container(_ json: String) throws -> ContainerInfo {
+            try JSONDecoder().decode(ContainerInfo.self, from: Data(json.utf8))
+        }
+        for health in ["healthy", "unhealthy", "starting"] {
+            let running = try container(#"{"name":"a","status":"\#(health)","started_at":1764633600}"#)
+            #expect(running.isRunning)
+            #expect(running.isUnhealthy == (health == "unhealthy"))
+            #expect(running.currentStatus == health)
+            let stopped = try container(#"{"name":"a","status":"\#(health)","started_at":null}"#)
+            #expect(!stopped.isRunning)
+            #expect(!stopped.isUnhealthy)
+            #expect(stopped.currentStatus == nil)
+        }
+        // Without a health check the status says it all; LXD writes it with a
+        // capital letter and may leave the start time out.
+        #expect(try container(#"{"name":"a","status":"Running"}"#).isRunning)
+        let exited = try container(#"{"name":"a","status":"exited"}"#)
+        #expect(!exited.isRunning)
+        #expect(exited.currentStatus == "exited")
+    }
+
     @Test func storage() throws {
         let fileSystems = try decode(.fileSystems, fixture: "fs")
         #expect(fileSystems.key == "mnt_point")

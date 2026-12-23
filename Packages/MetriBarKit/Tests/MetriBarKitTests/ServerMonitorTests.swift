@@ -559,12 +559,28 @@ struct ServerMonitorTests {
 
     @Test func unhealthyContainerIsAWarning() async {
         server.override(
-            "/api/5/containers", with: .json(#"{"_key": "name", "data": [{"name": "db", "status": "unhealthy"}]}"#))
+            "/api/5/containers",
+            with: .json(
+                #"{"_key": "name", "data": [{"name": "db", "status": "unhealthy", "started_at": 1764633600}]}"#))
         let monitor = makeMonitor()
         monitor.start()
         defer { monitor.stop() }
         await nextSleep()
         #expect(monitor.snapshot.hasUnhealthyContainers)
         #expect(monitor.health == .warning)
+    }
+
+    /// With `[containers] all=True` Glances lists stopped containers as well.
+    @Test func stoppedContainerWithAHealthCheckIsNoWarning() async {
+        server.override(
+            "/api/5/containers",
+            with: .json(#"{"_key": "name", "data": [{"name": "db", "status": "unhealthy", "started_at": null}]}"#))
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+        #expect(monitor.snapshot.containers?.items.count == 1)
+        #expect(!monitor.snapshot.hasUnhealthyContainers)
+        #expect(monitor.health == .ok)
     }
 }
