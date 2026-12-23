@@ -6,10 +6,13 @@ public struct MetricValue: Sendable, Equatable {
     public var item: String?
     /// In the unit of the metric, see `RuleMetric.Unit`.
     public var value: Double
+    /// The name to show for `item` when it differs: an alias from `glances.conf`.
+    public var name: String?
 
-    public init(item: String? = nil, value: Double) {
+    public init(item: String? = nil, value: Double, name: String? = nil) {
         self.item = item
         self.value = value
+        self.name = name
     }
 }
 
@@ -33,7 +36,8 @@ public enum MetricReader {
                 guard let mount = fileSystem.mntPoint, let percent = fileSystem.percent, percent.isFinite,
                     metric.item == nil || metric.item == mount
                 else { return nil }
-                return MetricValue(item: mount, value: percent)
+                let name = fileSystem.displayName
+                return MetricValue(item: mount, value: percent, name: name == mount ? nil : name)
             }
         case .temperature:
             return (snapshot.sensors?.items ?? []).compactMap { sensor in
@@ -54,23 +58,17 @@ public enum MetricReader {
         return [MetricValue(value: value)]
     }
 
-    /// Megabytes per second over all interfaces that are up, without the
-    /// loopback interface. `nil` while the data is missing.
+    /// Megabytes per second over the interfaces that carry the traffic of the
+    /// server, see `trafficInterfaces`. `nil` while the data is missing.
     private static func throughput(
         _ snapshot: ServerSnapshot, _ rate: KeyPath<NetworkInterface, Double?>
     ) -> Double? {
-        guard let interfaces = snapshot.network?.items else { return nil }
+        guard let interfaces = snapshot.network?.trafficInterfaces else { return nil }
         let bytes =
             interfaces
-            .filter { $0.isUp != false && $0.hidden != true && !isLoopback($0.interfaceName) }
             .compactMap { $0[keyPath: rate] }
             .filter(\.isFinite)
             .reduce(0, +)
         return bytes / 1_000_000
-    }
-
-    private static func isLoopback(_ name: String?) -> Bool {
-        guard let name else { return false }
-        return name == "lo" || name.hasPrefix("lo0")
     }
 }

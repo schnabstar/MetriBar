@@ -21,6 +21,20 @@ nonisolated enum Format {
         return String(localized: "\(Int64(value).formatted(.byteCount(style: .decimal)))/s")
     }
 
+    /// The speed of a link in bits, as on the box it comes in: "10 Gbit/s".
+    /// - Parameter value: Bytes per second.
+    static func linkSpeed(_ value: Double?) -> String {
+        guard let value, value.isFinite, value > 0 else { return placeholder }
+        let units = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "Tbit/s"]
+        var number = value * 8
+        var unit = 0
+        while number >= 1000, unit < units.count - 1 {
+            number /= 1000
+            unit += 1
+        }
+        return "\(number.formatted(.number.precision(.fractionLength(0...1)))) \(units[unit])"
+    }
+
     static func load(_ value: Double?) -> String {
         guard let value, value.isFinite else { return placeholder }
         return value.formatted(.number.precision(.fractionLength(2)))

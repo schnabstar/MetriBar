@@ -28,14 +28,7 @@ struct CompactNetworkView: View {
     }
 
     private var interfaces: [InterfaceRow] {
-        (monitor.snapshot.network?.items ?? []).compactMap { item in
-            guard let name = item.interfaceName, item.hidden != true else { return nil }
-            return InterfaceRow(
-                id: name, name: name, isUp: item.isUp ?? false, received: item.bytesRecv ?? 0,
-                sent: item.bytesSent ?? 0, totalReceived: item.bytesRecvCumul ?? 0,
-                totalSent: item.bytesSentCumul ?? 0, linkSpeed: item.linkSpeed ?? 0)
-        }
-        .sorted { lhs, rhs in
+        InterfaceRow.rows(monitor.snapshot).sorted { lhs, rhs in
             if lhs.isUp != rhs.isUp { return lhs.isUp }
             return lhs.totalReceived + lhs.totalSent > rhs.totalReceived + rhs.totalSent
         }
@@ -77,7 +70,7 @@ private struct InterfaceListRow: View {
     }
 
     private var linkSpeed: String {
-        interface.linkSpeed > 0 ? Format.bytesPerSecond(interface.linkSpeed) : ""
+        interface.linkSpeed > 0 ? Format.linkSpeed(interface.linkSpeed) : ""
     }
 }
 

@@ -139,10 +139,10 @@ struct OverviewContent: View {
     }
 
     private var networkCard: some View {
-        let interface = mainInterface
+        let interface = snapshot.network?.mainInterface
         let network = snapshot.history.network
         return DashboardCard(
-            title: interface.map { String(localized: "Network \($0.interfaceName ?? "")") }
+            title: interface.map { String(localized: "Network \($0.displayName ?? "")") }
                 ?? String(localized: "Network"),
             systemImage: "network", showAll: .network
         ) {
@@ -329,16 +329,6 @@ struct OverviewContent: View {
         return String(localized: "last \(Format.duration(.seconds(last - first)))")
     }
 
-    /// The interface with the most traffic, ignoring loopback and hidden ones.
-    private var mainInterface: NetworkInterface? {
-        (snapshot.network?.items ?? [])
-            .filter { $0.hidden != true && $0.interfaceName != "lo" && $0.isUp != false }
-            .max {
-                ($0.bytesRecvCumul ?? 0) + ($0.bytesSentCumul ?? 0) < ($1.bytesRecvCumul ?? 0)
-                    + ($1.bytesSentCumul ?? 0)
-            }
-    }
-
     /// File systems by usage, one entry per device: Glances in a container
     /// reports every bind mount of the same disk.
     private var uniqueFileSystems: [FileSystem] {
@@ -491,7 +481,7 @@ private struct FileSystemSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(fileSystem.mntPoint ?? "–")
+                Text(fileSystem.displayName ?? "–")
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer()
@@ -529,7 +519,7 @@ private struct ContainerLoadRow: View {
             Text(Format.percent(container.cpuPercent))
                 .monospacedDigit()
                 .frame(width: cpuWidth, alignment: .trailing)
-            Text(Format.bytes(container.memoryUsage))
+            Text(Format.bytes(container.memoryInUse))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: memoryWidth, alignment: .trailing)

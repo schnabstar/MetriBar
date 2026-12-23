@@ -67,3 +67,10 @@ struct LossyArray<Element: Decodable>: Decodable {
         init(from decoder: any Decoder) throws {}
     }
 }
+
+extension String? {
+    /// `nil` for an empty string.
+    var nonEmpty: String? {
+        flatMap { $0.isEmpty ? nil : $0 }
+    }
+}

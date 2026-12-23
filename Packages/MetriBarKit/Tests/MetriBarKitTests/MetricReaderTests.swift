@@ -40,7 +40,7 @@ struct MetricReaderTests {
         #expect(all.first { $0.item == "/mnt/volume-02" }?.value == 7.4)
 
         let one = MetricReader.read(RuleMetric(.disk, item: "/mnt/volume-02"), from: snapshot)
-        #expect(one == [MetricValue(item: "/mnt/volume-02", value: 7.4)])
+        #expect(one == [MetricValue(item: "/mnt/volume-02", value: 7.4, name: "alias-02")])
         #expect(MetricReader.read(RuleMetric(.disk, item: "/nowhere"), from: snapshot).isEmpty)
     }
 
@@ -64,6 +64,53 @@ struct MetricReaderTests {
         ])
         #expect(MetricReader.read(RuleMetric(.networkDown), from: snapshot) == [MetricValue(value: 3)])
         #expect(MetricReader.read(RuleMetric(.networkUp), from: snapshot) == [MetricValue(value: 0.75)])
+    }
+
+    /// Traffic of a container passes its veth, the bridge and the network card.
+    @Test func countsTrafficOnlyOnceOnAServerWithContainers() throws {
+        var snapshot = try snapshot()
+        let virtual = ["docker0", "br-1a2b3c", "veth12ab", "bond0", "br0", "eth0.10", "wg0", "tailscale0", "virbr0"]
+        snapshot.network = ItemCollection(
+            items: try (["eth0"] + virtual).map { try interface($0, recv: 10_000_000, sent: 1_000_000) })
+        #expect(MetricReader.read(RuleMetric(.networkDown), from: snapshot) == [MetricValue(value: 10)])
+        #expect(MetricReader.read(RuleMetric(.networkUp), from: snapshot) == [MetricValue(value: 1)])
+        #expect(snapshot.network?.mainInterface?.interfaceName == "eth0")
+
+        // Only virtual ones, as on a router that Glances sees through a VPN.
+        snapshot.network = ItemCollection(items: [try interface("wg0", recv: 2_000_000, sent: 0)])
+        #expect(MetricReader.read(RuleMetric(.networkDown), from: snapshot) == [MetricValue(value: 2)])
+    }
+
+    @Test(arguments: [
+        "eth0", "eno1", "enp3s0", "ens18", "wlan0", "wlp2s0", "en0", "wwan0", "ib0", "end0", "bridgeport",
+    ])
+    func recognizesPhysicalInterfaces(_ name: String) throws {
+        #expect(!(try interface(name, recv: 0, sent: 0).isVirtual))
+    }
+
+    @Test func readsTheAliasFromTheConfiguration() throws {
+        func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+            try JSONDecoder().decode(type, from: Data(json.utf8))
+        }
+        let interface = try decode(NetworkInterface.self, #"{"interface_name":"enp3s0","alias":"LAN"}"#)
+        #expect(interface.displayName == "LAN")
+        #expect(try decode(NetworkInterface.self, #"{"interface_name":"enp3s0"}"#).displayName == "enp3s0")
+        #expect(try decode(DiskIO.self, #"{"disk_name":"sda","alias":"Backup"}"#).displayName == "Backup")
+        #expect(try decode(DiskIO.self, #"{"disk_name":"sda","alias":""}"#).displayName == "sda")
+
+        // The mount point stays the identity: rules and levels refer to it.
+        var snapshot = ServerSnapshot()
+        snapshot.fileSystems = ItemCollection(
+            items: [try decode(FileSystem.self, #"{"mnt_point":"/mnt/a","alias":"Media","percent":50}"#)],
+            levels: ["/mnt/a": ["percent": LevelInfo(level: .warning, prominent: false)]])
+        #expect(
+            MetricReader.read(RuleMetric(.disk, item: "/mnt/a"), from: snapshot) == [
+                MetricValue(item: "/mnt/a", value: 50, name: "Media")
+            ])
+        #expect(
+            snapshot.conditions == [
+                Condition(.fileSystem, item: "/mnt/a", level: .warning, value: 50, itemName: "Media")
+            ])
     }
 
     @Test func realNetworkFixtureGivesAFiniteRate() throws {

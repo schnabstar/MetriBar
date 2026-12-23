@@ -12,7 +12,7 @@ struct NetworkView: View {
         } else if monitor.snapshot.network == nil {
             FeedPlaceholder(monitor: monitor, feed: .network)
         } else {
-            Table(interfaces.sorted(using: interfaceOrder), sortOrder: $interfaceOrder) {
+            Table(InterfaceRow.rows(monitor.snapshot).sorted(using: interfaceOrder), sortOrder: $interfaceOrder) {
                 TableColumn("Interface", value: \.name) { row in
                     Label {
                         Text(row.name)
@@ -31,22 +31,12 @@ struct NetworkView: View {
                 TableColumn("Total Sent", value: \.totalSent) { Text(Format.bytes($0.totalSent)) }
                     .alignment(.numeric)
                 TableColumn("Link", value: \.linkSpeed) {
-                    Text($0.linkSpeed > 0 ? Format.bytesPerSecond($0.linkSpeed) : Format.placeholder)
+                    Text($0.linkSpeedText)
                 }
                 .alignment(.numeric)
             }
             .monospacedDigit()
             .scrollEdgeEffectStyle(.hard, for: .top)
-        }
-    }
-
-    private var interfaces: [InterfaceRow] {
-        (monitor.snapshot.network?.items ?? []).compactMap { item in
-            guard let name = item.interfaceName, item.hidden != true else { return nil }
-            return InterfaceRow(
-                id: name, name: name, isUp: item.isUp ?? false, received: item.bytesRecv ?? 0,
-                sent: item.bytesSent ?? 0, totalReceived: item.bytesRecvCumul ?? 0,
-                totalSent: item.bytesSentCumul ?? 0, linkSpeed: item.linkSpeed ?? 0)
         }
     }
 }
@@ -62,4 +52,18 @@ nonisolated struct InterfaceRow: Identifiable, Sendable {
     let totalReceived: Double
     let totalSent: Double
     let linkSpeed: Double
+
+    static func rows(_ snapshot: ServerSnapshot) -> [InterfaceRow] {
+        (snapshot.network?.items ?? []).compactMap { item in
+            guard let name = item.interfaceName, item.hidden != true else { return nil }
+            return InterfaceRow(
+                id: name, name: item.displayName ?? name, isUp: item.isUp ?? false, received: item.bytesRecv ?? 0,
+                sent: item.bytesSent ?? 0, totalReceived: item.bytesRecvCumul ?? 0,
+                totalSent: item.bytesSentCumul ?? 0, linkSpeed: item.linkSpeed ?? 0)
+        }
+    }
+
+    var linkSpeedText: String {
+        linkSpeed > 0 ? Format.linkSpeed(linkSpeed) : Format.placeholder
+    }
 }

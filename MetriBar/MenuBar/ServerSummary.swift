@@ -142,7 +142,7 @@ struct ContainerRow: View {
                 Text(Format.percent(container.cpuPercent))
                     .monospacedDigit()
                     .frame(width: cpuWidth, alignment: .trailing)
-                Text(Format.bytes(container.memoryUsage))
+                Text(Format.bytes(container.memoryInUse))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .frame(width: memoryWidth, alignment: .trailing)
@@ -170,7 +170,7 @@ struct ContainerRow: View {
         var parts = [container.statusText]
         if container.isRunning {
             parts.append(String(localized: "CPU \(Format.percent(container.cpuPercent))"))
-            parts.append(String(localized: "Memory \(Format.bytes(container.memoryUsage))"))
+            parts.append(String(localized: "Memory \(Format.bytes(container.memoryInUse))"))
         }
         return parts.joined(separator: ", ")
     }

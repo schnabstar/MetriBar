@@ -88,6 +88,16 @@ struct ModelDecodingTests {
         #expect(containers.items.contains { $0.startDate != nil })
     }
 
+    @Test func containerMemoryLeavesTheFileCacheOut() throws {
+        func container(_ json: String) throws -> ContainerInfo {
+            try JSONDecoder().decode(ContainerInfo.self, from: Data(json.utf8))
+        }
+        let cached = try container(#"{"name":"a","memory_usage":900,"memory_usage_no_cache":300}"#)
+        #expect(cached.memoryInUse == 300)
+        #expect(try container(#"{"name":"a","memory_usage":900}"#).memoryInUse == 900)
+        #expect(try container(#"{"name":"a","memory_usage":900,"memory_usage_no_cache":null}"#).memoryInUse == 900)
+    }
+
     @Test func stoppedContainersKeepOnlyTheirOldHealth() throws {
         func container(_ json: String) throws -> ContainerInfo {
             try JSONDecoder().decode(ContainerInfo.self, from: Data(json.utf8))

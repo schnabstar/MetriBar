@@ -1,6 +1,8 @@
 /// One item of `/api/5/fs`: sizes in bytes.
 public struct FileSystem: Decodable, Sendable, Equatable {
     @Lenient public var mntPoint: String?
+    /// Name from the `alias` setting of `glances.conf`.
+    @Lenient public var alias: String?
     @Lenient public var deviceName: String?
     @Lenient public var fsType: String?
     @Lenient public var size: Double?
@@ -10,15 +12,23 @@ public struct FileSystem: Decodable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case mntPoint = "mnt_point"
+        case alias
         case deviceName = "device_name"
         case fsType = "fs_type"
         case size, used, free, percent
+    }
+
+    /// The name to show: the alias from `glances.conf`, if there is one.
+    public var displayName: String? {
+        alias.nonEmpty ?? mntPoint
     }
 }
 
 /// One item of `/api/5/diskio`.
 public struct DiskIO: Decodable, Sendable, Equatable {
     @Lenient public var diskName: String?
+    /// Name from the `alias` setting of `glances.conf`.
+    @Lenient public var alias: String?
     /// Bytes per second.
     @Lenient public var readBytes: Double?
     @Lenient public var writeBytes: Double?
@@ -35,6 +45,7 @@ public struct DiskIO: Decodable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case diskName = "disk_name"
+        case alias
         case readBytes = "read_bytes"
         case writeBytes = "write_bytes"
         case readCount = "read_count"
@@ -44,5 +55,10 @@ public struct DiskIO: Decodable, Sendable, Equatable {
         case readBytesCumul = "read_bytes_cumul"
         case writeBytesCumul = "write_bytes_cumul"
         case hidden
+    }
+
+    /// The name to show: the alias from `glances.conf`, if there is one.
+    public var displayName: String? {
+        alias.nonEmpty ?? diskName
     }
 }

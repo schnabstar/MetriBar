@@ -56,6 +56,8 @@ public struct Condition: Sendable, Hashable {
     /// Container name, sensor label or mount point, or what identifies a
     /// rule or an incident; `nil` for the others.
     public var item: String?
+    /// The name to show for `item` when it differs: an alias from `glances.conf`.
+    public var itemName: String?
     public var level: Level
     /// Percent for CPU, memory and file systems, degrees for sensors, the
     /// five minute average for the load; `nil` if there is none.
@@ -67,10 +69,11 @@ public struct Condition: Sendable, Hashable {
 
     public init(
         _ kind: Kind, item: String? = nil, level: Level, value: Double? = nil, rule: RuleDetail? = nil,
-        incident: IncidentDetail? = nil
+        incident: IncidentDetail? = nil, itemName: String? = nil
     ) {
         self.kind = kind
         self.item = item
+        self.itemName = itemName
         self.level = level
         self.value = value
         self.rule = rule
@@ -138,7 +141,11 @@ extension ServerSnapshot {
         for fileSystem in fileSystems?.items ?? [] {
             guard let mount = fileSystem.mntPoint else { continue }
             let level = fileSystems?.levels[mount]?.values.map(\.level).max() ?? .unknown
-            result.append(Condition(.fileSystem, item: mount, level: level, value: fileSystem.percent))
+            let name = fileSystem.displayName
+            result.append(
+                Condition(
+                    .fileSystem, item: mount, level: level, value: fileSystem.percent,
+                    itemName: name == mount ? nil : name))
         }
         return result + incidentConditions
     }

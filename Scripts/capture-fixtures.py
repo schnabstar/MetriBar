@@ -9,8 +9,8 @@ variable so it never appears in the shell history. Fixtures are written to
 Packages/MetriBarKit/Tests/MetriBarKitTests/Fixtures/v5/.
 
 Anonymization replaces host names, container names, IDs and images, IP
-addresses, user names, command lines and non-standard mount points with
-stable placeholders, including the matching keys in `_levels` objects.
+addresses, user names, command lines, aliases and non-standard mount points
+with stable placeholders, including the matching keys in `_levels` objects.
 Review the output with `git diff` before committing.
 """
 
@@ -74,6 +74,7 @@ class Anonymizer:
         self.processes = {}
         self.mounts = {}
         self.ips = {}
+        self.aliases = {}
 
     @staticmethod
     def _numbered(table, value, template):
@@ -100,6 +101,10 @@ class Anonymizer:
         if mount in STANDARD_MOUNTS:
             return mount
         return self._numbered(self.mounts, mount, "/mnt/volume-{:02d}")
+
+    def alias(self, alias):
+        # Names the user chose in glances.conf.
+        return self._numbered(self.aliases, alias, "alias-{:02d}")
 
     def ip(self, match):
         value = match.group(0)
@@ -164,6 +169,10 @@ def anonymize(name, payload, anon):
                 item["engine_url"] = "tcp://docker-host:2375"
     if name == "fs":
         rename_collection(payload, "mnt_point", anon.mount)
+    if name in ("fs", "diskio", "network") and isinstance(payload, dict):
+        for item in payload.get("data", []):
+            if item.get("alias"):
+                item["alias"] = anon.alias(item["alias"])
     if name == "processlist-top" and isinstance(payload, list):
         for item in payload:
             if item.get("username"):

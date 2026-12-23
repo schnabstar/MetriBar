@@ -34,26 +34,11 @@ struct CompactStorageView: View {
 
     /// Fullest first.
     private var fileSystems: [FileSystemRow] {
-        guard let collection = monitor.snapshot.fileSystems else { return [] }
-        return collection.items.compactMap { item in
-            guard let mount = item.mntPoint else { return nil }
-            return FileSystemRow(
-                id: mount, mount: mount, device: item.deviceName ?? "", type: item.fsType ?? "",
-                used: item.used ?? 0, size: item.size ?? 0, percent: item.percent ?? 0,
-                level: collection.level("percent", item: mount))
-        }
-        .sorted { $0.percent > $1.percent }
+        FileSystemRow.rows(monitor.snapshot).sorted { $0.percent > $1.percent }
     }
 
     private var disks: [DiskRow] {
-        (monitor.snapshot.diskIO?.items ?? []).compactMap { item in
-            guard let name = item.diskName, item.hidden != true else { return nil }
-            return DiskRow(
-                id: name, name: name, readBytes: item.readBytes ?? 0, writeBytes: item.writeBytes ?? 0,
-                readCount: item.readCount ?? 0, writeCount: item.writeCount ?? 0,
-                latency: max(item.readLatency ?? 0, item.writeLatency ?? 0))
-        }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        DiskRow.rows(monitor.snapshot).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 

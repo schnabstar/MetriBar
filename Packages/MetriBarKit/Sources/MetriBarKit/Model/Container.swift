@@ -15,6 +15,7 @@ public struct ContainerInfo: Decodable, Sendable, Equatable {
     @Lenient public var cpuLimit: Double?
     /// Bytes.
     @Lenient public var memoryUsage: Double?
+    /// Without the file cache the kernel can give back at any time.
     @Lenient public var memoryUsageNoCache: Double?
     @Lenient public var memoryLimit: Double?
     @Lenient public var memoryPercent: Double?
@@ -50,6 +51,12 @@ public struct ContainerInfo: Decodable, Sendable, Equatable {
         case engine
         case podName = "pod_name"
         case podId = "pod_id"
+    }
+
+    /// The memory the container needs, as Glances shows it and as the basis
+    /// of `memoryPercent`: without the file cache where Glances knows it.
+    public var memoryInUse: Double? {
+        memoryUsageNoCache ?? memoryUsage
     }
 
     public var imageName: String? {

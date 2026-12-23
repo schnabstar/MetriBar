@@ -27,7 +27,7 @@ nonisolated enum NoticeText {
     }
 
     static func subject(_ condition: Condition) -> String {
-        let item = condition.item ?? ""
+        let item = condition.itemName ?? condition.item ?? ""
         switch condition.kind {
         case .cpu: return String(localized: "CPU")
         case .memory: return String(localized: "Memory")

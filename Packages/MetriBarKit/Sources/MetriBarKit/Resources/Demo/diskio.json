@@ -24,7 +24,7 @@
   },
   "data": [
     {
-      "alias": "Intern-SSD",
+      "alias": "Internal SSD",
       "disk_name": "nvme0n1",
       "hidden": false,
       "read_bytes": 26205.889391097502,
@@ -41,7 +41,7 @@
       "write_time": 9.59688332193512
     },
     {
-      "alias": "Extern-SSD",
+      "alias": "External SSD",
       "disk_name": "sda",
       "hidden": false,
       "read_bytes": 0.0,

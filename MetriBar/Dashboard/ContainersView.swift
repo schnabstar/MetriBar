@@ -131,7 +131,7 @@ nonisolated struct ContainerTableRow: Identifiable, Sendable {
         isUnhealthy = container.isUnhealthy
         cpu = container.cpuPercent ?? 0
         cpuLimit = container.cpuLimit
-        memory = container.memoryUsage ?? 0
+        memory = container.memoryInUse ?? 0
         memoryLimit = container.memoryLimit
         networkRx = container.networkRx ?? 0
         networkTx = container.networkTx ?? 0

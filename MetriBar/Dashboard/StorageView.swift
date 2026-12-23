@@ -42,7 +42,7 @@ struct StorageView: View {
     private var showsDisks: Bool { !monitor.snapshot.lacksPlugin("diskio") }
 
     private var fileSystemTable: some View {
-        Table(fileSystems.sorted(using: fileSystemOrder), sortOrder: $fileSystemOrder) {
+        Table(FileSystemRow.rows(monitor.snapshot).sorted(using: fileSystemOrder), sortOrder: $fileSystemOrder) {
             TableColumn("Mount Point", value: \.mount).width(min: 120, ideal: 180)
             TableColumn("Device", value: \.device)
             TableColumn("Type", value: \.type).width(min: 50, ideal: 60)
@@ -58,7 +58,7 @@ struct StorageView: View {
     }
 
     private var diskTable: some View {
-        Table(disks.sorted(using: diskOrder), sortOrder: $diskOrder) {
+        Table(DiskRow.rows(monitor.snapshot).sorted(using: diskOrder), sortOrder: $diskOrder) {
             TableColumn("Disk", value: \.name)
             TableColumn("Read", value: \.readBytes) { Text(Format.bytesPerSecond($0.readBytes)) }
                 .alignment(.numeric)
@@ -78,33 +78,13 @@ struct StorageView: View {
             .alignment(.numeric)
         }
     }
-
-    private var fileSystems: [FileSystemRow] {
-        guard let collection = monitor.snapshot.fileSystems else { return [] }
-        return collection.items.compactMap { item in
-            guard let mount = item.mntPoint else { return nil }
-            return FileSystemRow(
-                id: mount, mount: mount, device: item.deviceName ?? "", type: item.fsType ?? "",
-                used: item.used ?? 0, size: item.size ?? 0, percent: item.percent ?? 0,
-                level: collection.level("percent", item: mount))
-        }
-    }
-
-    private var disks: [DiskRow] {
-        (monitor.snapshot.diskIO?.items ?? []).compactMap { item in
-            guard let name = item.diskName, item.hidden != true else { return nil }
-            return DiskRow(
-                id: name, name: name, readBytes: item.readBytes ?? 0, writeBytes: item.writeBytes ?? 0,
-                readCount: item.readCount ?? 0, writeCount: item.writeCount ?? 0,
-                latency: max(item.readLatency ?? 0, item.writeLatency ?? 0))
-        }
-    }
 }
 
 /// Plain data for the table; `nonisolated` so its key paths are `Sendable`
 /// for `KeyPathComparator` despite the app's `MainActor` default isolation.
 nonisolated struct FileSystemRow: Identifiable, Sendable {
     let id: String
+    /// The mount point or its alias.
     let mount: String
     let device: String
     let type: String
@@ -112,6 +92,17 @@ nonisolated struct FileSystemRow: Identifiable, Sendable {
     let size: Double
     let percent: Double
     let level: Level
+
+    static func rows(_ snapshot: ServerSnapshot) -> [FileSystemRow] {
+        guard let collection = snapshot.fileSystems else { return [] }
+        return collection.items.compactMap { item in
+            guard let mount = item.mntPoint else { return nil }
+            return FileSystemRow(
+                id: mount, mount: item.displayName ?? mount, device: item.deviceName ?? "", type: item.fsType ?? "",
+                used: item.used ?? 0, size: item.size ?? 0, percent: item.percent ?? 0,
+                level: collection.level("percent", item: mount))
+        }
+    }
 }
 
 /// Plain data for the table; `nonisolated` so its key paths are `Sendable`
@@ -124,4 +115,14 @@ nonisolated struct DiskRow: Identifiable, Sendable {
     let readCount: Double
     let writeCount: Double
     let latency: Double
+
+    static func rows(_ snapshot: ServerSnapshot) -> [DiskRow] {
+        (snapshot.diskIO?.items ?? []).compactMap { item in
+            guard let name = item.diskName, item.hidden != true else { return nil }
+            return DiskRow(
+                id: name, name: item.displayName ?? name, readBytes: item.readBytes ?? 0,
+                writeBytes: item.writeBytes ?? 0, readCount: item.readCount ?? 0, writeCount: item.writeCount ?? 0,
+                latency: max(item.readLatency ?? 0, item.writeLatency ?? 0))
+        }
+    }
 }

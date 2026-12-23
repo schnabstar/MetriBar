@@ -81,7 +81,7 @@ public struct RuleEvaluator: Sendable {
                 conditions.append(
                     Condition(
                         .rule, item: Self.itemKey(key), level: state.firing ? rule.severity.level : .ok,
-                        value: reading.value, rule: detail(reading.item)))
+                        value: reading.value, rule: detail(reading.name ?? reading.item)))
             }
         }
 

@@ -1,6 +1,8 @@
 /// One item of `/api/5/network`.
 public struct NetworkInterface: Decodable, Sendable, Equatable {
     @Lenient public var interfaceName: String?
+    /// Name from the `alias` setting of `glances.conf`.
+    @Lenient public var alias: String?
     /// Bytes per second.
     @Lenient public var bytesRecv: Double?
     @Lenient public var bytesSent: Double?
@@ -18,6 +20,7 @@ public struct NetworkInterface: Decodable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case interfaceName = "interface_name"
+        case alias
         case bytesRecv = "bytes_recv"
         case bytesSent = "bytes_sent"
         case bytesRecvCumul = "bytes_recv_cumul"
@@ -29,5 +32,52 @@ public struct NetworkInterface: Decodable, Sendable, Equatable {
         case errorsOut = "errors_out"
         case droppedIn = "dropped_in"
         case droppedOut = "dropped_out"
+    }
+}
+
+extension NetworkInterface {
+    /// The name to show: the alias from `glances.conf`, if there is one.
+    public var displayName: String? {
+        alias.nonEmpty ?? interfaceName
+    }
+
+    public var isLoopback: Bool {
+        guard let interfaceName else { return false }
+        return interfaceName == "lo" || interfaceName.hasPrefix("lo0")
+    }
+
+    /// Whether the interface carries traffic that a physical interface
+    /// carries as well: bridges, bonds, VLANs, tunnels and the interfaces of
+    /// containers and virtual machines. Told by its name, the only hint
+    /// Glances gives.
+    public var isVirtual: Bool {
+        guard let name = interfaceName?.lowercased() else { return false }
+        // VLANs (eth0.10) and the container side of a pair (veth1a2b@if7).
+        if name.contains(".") || name.contains("@") { return true }
+        return Self.virtualPrefixes.contains { name.hasPrefix($0) }
+            || name.wholeMatch(of: /(br|bond|team|vlan|wg|tun|tap|ppp|zt|bridge|dummy|gif|stf)\d+/) != nil
+    }
+
+    private static let virtualPrefixes = [
+        "veth", "docker", "br-", "virbr", "vnet", "podman", "cni", "flannel", "cali", "kube", "vxlan", "lxcbr",
+        "lxdbr", "incusbr", "vmbr", "fwbr", "fwpr", "fwln", "ifb", "tailscale", "utun", "awdl", "llw", "ovs-",
+    ]
+}
+
+extension ItemCollection where Item == NetworkInterface {
+    /// The interfaces whose sum is the traffic of the server: up, visible, not
+    /// the loopback, and without virtual interfaces, whose traffic would count
+    /// twice. If there are only virtual ones, those.
+    public var trafficInterfaces: [NetworkInterface] {
+        let active = items.filter { $0.isUp != false && $0.hidden != true && !$0.isLoopback }
+        let physical = active.filter { !$0.isVirtual }
+        return physical.isEmpty ? active : physical
+    }
+
+    /// The one with the most traffic since it came up.
+    public var mainInterface: NetworkInterface? {
+        trafficInterfaces.max {
+            ($0.bytesRecvCumul ?? 0) + ($0.bytesSentCumul ?? 0) < ($1.bytesRecvCumul ?? 0) + ($1.bytesSentCumul ?? 0)
+        }
     }
 }

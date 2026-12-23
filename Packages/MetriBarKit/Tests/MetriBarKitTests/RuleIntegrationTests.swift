@@ -78,9 +78,9 @@ struct RuleIntegrationTests {
         let monitor = await makeMonitor(rules: [rule], extra: ThresholdRule.requiredFeeds([rule]))
         defer { monitor.stop() }
         await waitUntil("storage fetched") { monitor.snapshot.fileSystems != nil }
-        // The fixture has file systems at 20 % and 5.7 %.
-        #expect(monitor.ruleConditions.contains { $0.level == .warning && $0.rule?.itemName == "/mnt/volume-01" })
-        #expect(monitor.ruleConditions.contains { $0.level == .ok && $0.rule?.itemName == "/mnt/volume-02" })
+        // The fixture has file systems at 20 % and 5.7 %, both with an alias.
+        #expect(monitor.ruleConditions.contains { $0.level == .warning && $0.rule?.itemName == "alias-01" })
+        #expect(monitor.ruleConditions.contains { $0.level == .ok && $0.rule?.itemName == "alias-02" })
         #expect(monitor.health == .warning)
     }
 

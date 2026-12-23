@@ -3,7 +3,7 @@
   "_levels": {},
   "data": [
     {
-      "alias": "Intern-SSD",
+      "alias": "alias-01",
       "device_name": "/dev/nvme0n1p2",
       "free": 192978341888,
       "fs_type": "ext4",
@@ -14,7 +14,7 @@
       "used": 42032431104
     },
     {
-      "alias": "Extern-SSD",
+      "alias": "alias-02",
       "device_name": "/dev/sda1",
       "free": 864545566720,
       "fs_type": "ext4",
