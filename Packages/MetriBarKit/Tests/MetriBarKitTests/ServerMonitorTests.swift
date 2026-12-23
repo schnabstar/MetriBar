@@ -181,8 +181,8 @@ struct ServerMonitorTests {
         #expect(monitor.snapshot.containers == nil)
     }
 
-    /// A short restart falls between two polls and is only noticed later.
-    @Test func readsThePluginListAgainAfterAWhile() async {
+    /// A restart takes a second or two and usually falls between two polls.
+    @Test func readsThePluginListAgainEveryMinute() async {
         let wall = WallClock()
         let monitor = makeMonitor(wall: wall)
         monitor.start()
@@ -190,7 +190,7 @@ struct ServerMonitorTests {
         await nextSleep()
 
         restartGlances(plugins: #"["cpu", "mem", "system"]"#)
-        wall.advance(by: 290)
+        wall.advance(by: 50)
         await tick()
         #expect(server.count("/status") == 1)
         wall.advance(by: 10)
@@ -198,33 +198,6 @@ struct ServerMonitorTests {
         #expect(server.count("/status") == 2)
         #expect(monitor.snapshot.plugins == ["cpu", "mem", "system"])
         #expect(monitor.snapshot.status?.glancesVersion == "5.1.0")
-    }
-
-    /// The restart turned a plugin of an optional feed off: its 404 is the hint.
-    @Test func aMissingPluginCausesAHandshakeButNotWithEveryPoll() async {
-        server.override("/api/5/containers", with: .json(#"{"detail": "Not Found"}"#, status: 404))
-        let wall = WallClock()
-        let monitor = makeMonitor(wall: wall)
-        monitor.start()
-        defer { monitor.stop() }
-        await nextSleep()
-        #expect(monitor.feedErrors[.containers] == .notFound(detail: "Not Found"))
-
-        // The list still has it, so asking again and again would not help.
-        for _ in 0..<5 {
-            wall.advance(by: 10)
-            await tick()
-        }
-        #expect(server.count("/status") == 1)
-
-        restartGlances(plugins: #"["cpu", "mem", "system"]"#)
-        wall.advance(by: 10)
-        await tick()  // a minute old now: the next poll starts with a handshake
-        wall.advance(by: 10)
-        await tick()
-        #expect(server.count("/status") == 2)
-        #expect(monitor.snapshot.plugins == ["cpu", "mem", "system"])
-        #expect(monitor.feedErrors.isEmpty)
     }
 
     // MARK: - Failures

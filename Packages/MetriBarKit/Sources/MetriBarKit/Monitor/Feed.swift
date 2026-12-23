@@ -34,8 +34,8 @@ public struct PollingSettings: Sendable, Equatable {
     /// Minimum time between two history downloads.
     public var historyInterval: Duration
     /// Time after which the plugin list, the version and the system
-    /// information are read again, because Glances may have been restarted
-    /// between two polls.
+    /// information are read again: a restart of Glances takes a second or
+    /// two and usually falls between two polls.
     public var handshakeInterval: Duration
     /// Upper bound for the delay after repeated failures.
     public var maxBackoff: Duration
@@ -47,7 +47,7 @@ public struct PollingSettings: Sendable, Equatable {
         baseInterval: Duration = .seconds(10),
         liveInterval: Duration = .seconds(2),
         historyInterval: Duration = .seconds(30),
-        handshakeInterval: Duration = .seconds(300),
+        handshakeInterval: Duration = .seconds(60),
         maxBackoff: Duration = .seconds(60),
         staleAfterFailures: Int = 3,
         topProcessCount: Int = 50

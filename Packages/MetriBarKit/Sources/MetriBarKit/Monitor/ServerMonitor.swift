@@ -308,9 +308,8 @@ public final class ServerMonitor: Identifiable {
         }
     }
 
-    /// Glances can be restarted with other plugins, another version or
-    /// another configuration at any time, and a short restart falls between
-    /// two polls. So what the handshake reads is only trusted for a while.
+    /// Glances can be restarted with other plugins or another version at any
+    /// time, so what the handshake reads is only trusted for a while.
     private var isHandshakeDue: Bool {
         guard !needsHandshake, let lastHandshake else { return true }
         // `abs`, because the clock can be set back.
@@ -376,12 +375,6 @@ public final class ServerMonitor: Identifiable {
             }
         }
         let now = now()
-        if results.contains(where: { $0.1.isNotFound }), let lastHandshake,
-            now.timeIntervalSince(lastHandshake) >= Self.minimumHandshakeAge
-        {
-            // A plugin from the list is gone: Glances was restarted without it.
-            needsHandshake = true
-        }
         var next = snapshot
         for (feed, result) in results {
             switch result {
@@ -428,10 +421,6 @@ public final class ServerMonitor: Identifiable {
             isStale = true
         }
     }
-
-    /// A plugin that is listed but answers 404 every time must not cause a
-    /// handshake with every poll.
-    private static let minimumHandshakeAge: TimeInterval = 60
 
     @ObservationIgnored private static let logger = Logger(subsystem: "it.schnabel.MetriBar", category: "monitor")
 
@@ -550,13 +539,6 @@ public final class ServerMonitor: Identifiable {
                 $0.history.network = values.3
             }
         }
-    }
-}
-
-extension Result where Failure == GlancesError {
-    fileprivate var isNotFound: Bool {
-        if case .failure(.notFound) = self { return true }
-        return false
     }
 }
 
