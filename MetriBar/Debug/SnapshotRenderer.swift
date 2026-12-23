@@ -26,12 +26,24 @@
             let empty = makeModel(suite: "MetriBarSnapshots.empty")
             let demo = makeModel(suite: "MetriBarSnapshots.demo")
             demo.addDemoServer()
-            for _ in 0..<100 where demo.selectedMonitor?.snapshot.containers == nil {
+            let popoverFeeds = Task { await demo.selectedMonitor?.keepActive([.storage]) }
+            defer { popoverFeeds.cancel() }
+            var isComplete: Bool {
+                let snapshot = demo.selectedMonitor?.snapshot
+                return snapshot?.containers != nil && snapshot?.fileSystems != nil
+            }
+            for _ in 0..<100 where !isComplete {
                 try? await Task.sleep(for: .milliseconds(50))
             }
 
             write(PopoverView().environment(empty), name: "popover-empty", to: directory)
             write(PopoverView().environment(demo), name: "popover-demo", to: directory)
+            // Two rules that fire, for the active alerts.
+            for metric in [RuleMetric.Kind.cpu, .memory] {
+                demo.saveRule(ThresholdRule(metric: RuleMetric(metric), limit: 5, severity: .critical))
+            }
+            write(PopoverView().environment(demo), name: "popover-alerts", to: directory)
+            for rule in demo.rules { demo.removeRule(rule.id) }
             if let monitor = demo.selectedMonitor {
                 for (name, problem) in [
                     ("problem-refused", ConnectionProblem.connectionRefused),

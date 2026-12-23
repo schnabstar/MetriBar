@@ -24,6 +24,13 @@ public struct FileSystem: Decodable, Sendable, Equatable {
     }
 }
 
+extension ItemCollection where Item == FileSystem {
+    /// The file system with the least room left, in percent.
+    public var fullest: FileSystem? {
+        items.filter { $0.percent?.isFinite == true }.max { ($0.percent ?? 0) < ($1.percent ?? 0) }
+    }
+}
+
 /// One item of `/api/5/diskio`.
 public struct DiskIO: Decodable, Sendable, Equatable {
     @Lenient public var diskName: String?

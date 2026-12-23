@@ -159,8 +159,7 @@ private struct ServerRow: View {
 
     private func fullestDisk(_ snapshot: ServerSnapshot) -> (percent: Double, level: Level)? {
         guard let collection = snapshot.fileSystems,
-            let fullest = collection.items.max(by: { ($0.percent ?? 0) < ($1.percent ?? 0) }),
-            let percent = fullest.percent
+            let fullest = collection.fullest, let percent = fullest.percent
         else { return nil }
         return (percent, collection.level("percent", item: fullest.mntPoint ?? ""))
     }

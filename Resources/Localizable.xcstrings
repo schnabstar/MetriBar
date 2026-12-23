@@ -3990,6 +3990,16 @@
         }
       }
     },
+    "Show All %lld Alerts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld Warnungen anzeigen"
+          }
+        }
+      }
+    },
     "Show All %lld Containers" : {
       "localizations" : {
         "de" : {
@@ -4056,6 +4066,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details des ausgewählten Prozesses ein- oder ausblenden"
+          }
+        }
+      }
+    },
+    "Show the alerts in the dashboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warnungen im Dashboard anzeigen"
           }
         }
       }

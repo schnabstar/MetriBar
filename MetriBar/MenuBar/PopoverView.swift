@@ -15,7 +15,7 @@ struct PopoverView: View {
                 ServerHeader(monitor: monitor)
                 Divider()
                 ServerSummary(monitor: monitor, onShowSettings: { showSettings(editing: monitor.id) })
-                    .task(id: monitor.id) { await monitor.keepActive([.core, .containers]) }
+                    .task(id: monitor.id) { await monitor.keepActive([.core, .containers, .storage]) }
             } else {
                 OnboardingView(
                     onAddServer: { showSettings(addingServer: true) },
