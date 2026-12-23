@@ -8,11 +8,22 @@ struct ServerMonitorTests {
     let server = FixtureServer()
     let clock = ManualClock()
 
-    private func makeMonitor() -> ServerMonitor {
+    /// A wall clock that a test moves.
+    @MainActor
+    private final class WallClock {
+        private(set) var now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        func advance(by seconds: TimeInterval) {
+            now += seconds
+        }
+    }
+
+    private func makeMonitor(wall: WallClock? = nil) -> ServerMonitor {
         ServerMonitor(
             config: ServerConfig(url: URL(string: "https://glances.example.com")!),
             client: server.client(),
-            clock: clock
+            clock: clock,
+            now: { wall?.now ?? Date() }
         )
     }
 
@@ -127,6 +138,93 @@ struct ServerMonitorTests {
         #expect(server.count("/api/5/cpu/history") == 1)
         await tick()
         #expect(server.count("/api/5/cpu/history") == 2)
+    }
+
+    // MARK: - Restarts of Glances
+
+    /// Glances restarted with another version and with the processes turned on.
+    private func restartGlances(plugins: String, version: String = "5.1.0") {
+        server.override("/api/5/pluginslist", with: .json(plugins))
+        server.override(
+            "/status", with: .json(#"{"status": "ok", "version": "5", "glances_version": "\#(version)"}"#))
+    }
+
+    @Test func refreshReadsThePluginListAgain() async {
+        server.override("/api/5/pluginslist", with: .json(#"["cpu", "mem", "load", "uptime", "system"]"#))
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+        #expect(monitor.snapshot.lacksPlugin("processlist"))
+
+        restartGlances(plugins: #"["cpu", "mem", "load", "uptime", "system", "processlist"]"#)
+        monitor.refresh()
+        await waitUntil { !monitor.snapshot.lacksPlugin("processlist") }
+        #expect(monitor.snapshot.status?.glancesVersion == "5.1.0")
+        #expect(monitor.state == .connected)
+    }
+
+    @Test func noticesARestartAfterAFailedPoll() async {
+        let monitor = makeMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+
+        server.goOffline()
+        await tick()
+        server.reset()
+        restartGlances(plugins: #"["cpu", "mem"]"#)
+        await tick()
+        #expect(monitor.state == .connected)
+        #expect(monitor.snapshot.plugins == ["cpu", "mem"])
+        #expect(monitor.snapshot.load == nil)
+        #expect(monitor.snapshot.containers == nil)
+    }
+
+    /// A short restart falls between two polls and is only noticed later.
+    @Test func readsThePluginListAgainAfterAWhile() async {
+        let wall = WallClock()
+        let monitor = makeMonitor(wall: wall)
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+
+        restartGlances(plugins: #"["cpu", "mem", "system"]"#)
+        wall.advance(by: 290)
+        await tick()
+        #expect(server.count("/status") == 1)
+        wall.advance(by: 10)
+        await tick()
+        #expect(server.count("/status") == 2)
+        #expect(monitor.snapshot.plugins == ["cpu", "mem", "system"])
+        #expect(monitor.snapshot.status?.glancesVersion == "5.1.0")
+    }
+
+    /// The restart turned a plugin of an optional feed off: its 404 is the hint.
+    @Test func aMissingPluginCausesAHandshakeButNotWithEveryPoll() async {
+        server.override("/api/5/containers", with: .json(#"{"detail": "Not Found"}"#, status: 404))
+        let wall = WallClock()
+        let monitor = makeMonitor(wall: wall)
+        monitor.start()
+        defer { monitor.stop() }
+        await nextSleep()
+        #expect(monitor.feedErrors[.containers] == .notFound(detail: "Not Found"))
+
+        // The list still has it, so asking again and again would not help.
+        for _ in 0..<5 {
+            wall.advance(by: 10)
+            await tick()
+        }
+        #expect(server.count("/status") == 1)
+
+        restartGlances(plugins: #"["cpu", "mem", "system"]"#)
+        wall.advance(by: 10)
+        await tick()  // a minute old now: the next poll starts with a handshake
+        wall.advance(by: 10)
+        await tick()
+        #expect(server.count("/status") == 2)
+        #expect(monitor.snapshot.plugins == ["cpu", "mem", "system"])
+        #expect(monitor.feedErrors.isEmpty)
     }
 
     // MARK: - Failures

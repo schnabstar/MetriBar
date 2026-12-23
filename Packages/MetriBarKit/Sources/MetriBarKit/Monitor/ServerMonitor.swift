@@ -37,6 +37,7 @@ public final class ServerMonitor: Identifiable {
     @ObservationIgnored private var isRunning = false
     @ObservationIgnored private var isPaused = false
     @ObservationIgnored private var needsHandshake = true
+    @ObservationIgnored private var lastHandshake: Date?
     @ObservationIgnored private var subscriptions: [Feed: Int] = [:]
     @ObservationIgnored private var rules: [ThresholdRule] = []
     @ObservationIgnored private var ruleEvaluator = RuleEvaluator()
@@ -149,12 +150,13 @@ public final class ServerMonitor: Identifiable {
         reschedule(pollNow: true)
     }
 
-    /// Polls immediately. Also retries after rejected credentials or an
-    /// unsupported version, because the user asked for it.
+    /// Polls immediately and reads the plugin list again. Also retries after
+    /// rejected credentials or an unsupported version, because the user asked
+    /// for it.
     public func refresh() {
         guard isRunning else { return start() }
         isPaused = false
-        if isHalted { needsHandshake = true }
+        needsHandshake = true
         reschedule(pollNow: true)
     }
 
@@ -306,9 +308,18 @@ public final class ServerMonitor: Identifiable {
         }
     }
 
+    /// Glances can be restarted with other plugins, another version or
+    /// another configuration at any time, and a short restart falls between
+    /// two polls. So what the handshake reads is only trusted for a while.
+    private var isHandshakeDue: Bool {
+        guard !needsHandshake, let lastHandshake else { return true }
+        // `abs`, because the clock can be set back.
+        return abs(now().timeIntervalSince(lastHandshake)) >= settings.handshakeInterval / .seconds(1)
+    }
+
     private func poll() async {
         if case .idle = state { state = .connecting }
-        if needsHandshake {
+        if isHandshakeDue {
             guard await handshake() else { return }
         }
 
@@ -341,6 +352,7 @@ public final class ServerMonitor: Identifiable {
             snapshot.status = status
             snapshot.plugins = plugins
             snapshot.system = system?.value
+            lastHandshake = now()
             if !snapshot.keepsHistory {
                 // The server stopped keeping a history: drop what it sent before.
                 snapshot.history = HistorySet()
@@ -364,6 +376,12 @@ public final class ServerMonitor: Identifiable {
             }
         }
         let now = now()
+        if results.contains(where: { $0.1.isNotFound }), let lastHandshake,
+            now.timeIntervalSince(lastHandshake) >= Self.minimumHandshakeAge
+        {
+            // A plugin from the list is gone: Glances was restarted without it.
+            needsHandshake = true
+        }
         var next = snapshot
         for (feed, result) in results {
             switch result {
@@ -393,16 +411,13 @@ public final class ServerMonitor: Identifiable {
         ruleEvaluator.suspend()
         consecutiveFailures += 1
         retryAfter = nil
+        // Whatever went wrong, the server may come back as a different one.
+        needsHandshake = true
         switch error {
         case .unauthorized:
             transition(to: .needsCredentials)
-            needsHandshake = true
         case .unsupportedVersion(let version):
             transition(to: .unsupportedVersion(version))
-            needsHandshake = true
-        case .notGlances:
-            transition(to: .failed(error))
-            needsHandshake = true
         case .rateLimited(let after):
             transition(to: .failed(error))
             retryAfter = after
@@ -413,6 +428,10 @@ public final class ServerMonitor: Identifiable {
             isStale = true
         }
     }
+
+    /// A plugin that is listed but answers 404 every time must not cause a
+    /// handshake with every poll.
+    private static let minimumHandshakeAge: TimeInterval = 60
 
     @ObservationIgnored private static let logger = Logger(subsystem: "it.schnabel.MetriBar", category: "monitor")
 
@@ -533,6 +552,13 @@ public final class ServerMonitor: Identifiable {
                 $0.history.network = values.3
             }
         }
+    }
+}
+
+extension Result where Failure == GlancesError {
+    fileprivate var isNotFound: Bool {
+        if case .failure(.notFound) = self { return true }
+        return false
     }
 }
 
